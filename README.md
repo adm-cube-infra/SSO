@@ -1,5 +1,13 @@
 # Cube SSO
 
+## Cube 版本说明
+
+成员从内网或外网进入应用时，浏览器会前往对应的 Cube ID 登录入口，认证成功后返回原应用。配合单点退出服务，在电脑上退出一个已接入的网页应用，可结束同一浏览器的关联登录，手机上的独立会话仍然保留。
+
+[Cube Portal](https://github.com/adm-cube-infra/Portal) 管理角色与应用权限。部署时请核对两端的域名、主机名后缀和 OIDC 客户端配置。各应用使用各自的退出令牌。
+
+## 组件概览
+
 基于 authentik 的 Cube ID 认证配置、登录界面和浏览器单点退出服务。
 
 - [auth.yml](auth.yml) 定义认证服务和 PostgreSQL，[ldap.yml](ldap.yml) 配置 LDAP Outpost。
