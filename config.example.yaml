@@ -1,0 +1,34 @@
+# 域名不带协议。生产环境可将 host_suffix 设为 ""。
+site:
+  management_ip: 192.0.2.229
+  internal_domain: internal.example.org
+  external_domain: external.example.org
+  host_suffix: "-test"
+authentik:
+  # 空镜像字段沿用 Compose 固定版本。
+  image: ""
+  postgres_image: ""
+  listen_ip: 127.0.0.1
+  port: 9000
+  db_name: authentik
+  db_user: authentik
+  db_password_file: ""
+  secret_key_file: ""
+  timezone: Asia/Shanghai
+  # 与各应用的 OIDC 客户端 ID 对应。
+  ai_client: ai
+  overleaf_client: overleaf
+  usage_client: usage
+ldap:
+  image: ""
+  port: 636
+  listen_ip: ""  # 默认 management_ip
+  token_file: ""
+  ca_path: ../ca.crt
+slo:
+  credential_directory: /root/lab/guard
+  api_token_file: ""
+  console_token_file: ""
+  ai_token_file: ""
+  usage_token_file: ""
+  overleaf_token_file: ""

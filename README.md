@@ -6,6 +6,31 @@
 - [brand](brand/) 保存登录流程、用户设置、拒绝访问页面和图标。
 - [slo](slo/) 保存浏览器会话复核与单点退出服务，以及接入补丁。
 
+## 部署配置
+
+使用 Python 3.11 或更高版本和 PyYAML 6。首次配置时在当前仓库运行以下命令。
+
+```sh
+python3 -m pip install 'PyYAML>=6,<7'
+install -m 600 config.example.yaml config.yaml
+```
+
+编辑 [示例](config.example.yaml) 的本地副本 `config.yaml`，然后执行以下检查和生成命令。
+
+```sh
+python3 configure.py --check
+python3 configure.py
+python3 -m unittest test_config
+```
+
+配置必须保留示例中的字段。重复键、未知键和非法端口会导致检查失败。生成器读取当前仓库的模板，输出到全新的 `build/`。后续发布可用 `--config 文件路径 --output 新目录`。输出包含部署所需的文件，生成操作不会安装软件、改动在线服务或覆盖旧目录。请使用生成目录中的配置和代码部署。带有密钥的输出目录仅限管理员读取，禁止提交到 Git。
+
+### 认证服务部署
+
+在生成目录中分别运行 `docker compose -p auth -f auth.yml config --quiet` 和 `docker compose -p ldap -f ldap.yml config --quiet`，确认后分别使用对应项目名和文件启动。首次启动前需要提供数据库密码、authentik 密钥和 LDAP Outpost 令牌。配置的密钥路径在生成机读取，空路径表示由部署环境另外提供。Auth 服务使用 `.env`，LDAP 单独使用 `ldap.env`。
+
+品牌页面按内外域名生成门户跳转，拒绝页使用各服务的客户端 ID。将 `credentials/` 下生成的 slo、slo-clients 安装到 `slo.credential_directory`，按生成的 systemd 单元部署 SLO 服务。各应用需使用各自匹配的令牌。SSO 客户端、用户和登录流程仍在 authentik 管理。
+
 ## 集成环境
 
 部署前请替换示例地址、域名和节点配置，单独提供密钥、证书与环境变量。跨服务安装脚本和现场运维资料由部署环境单独管理。
