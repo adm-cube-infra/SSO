@@ -47,6 +47,21 @@ class ConfigTest(unittest.TestCase):
         self.assertIn("AUTHENTIK_WEB__BASE_URL", text)
         self.assertIn("https://id-val9.campus.example.net", text)
 
+    def test_directory_standalone(self):
+        self.render()
+        tree = self.target
+        auth = yaml.safe_load((tree / "auth.yml").read_text())["services"]
+        self.assertEqual(set(auth), {"postgresql", "server", "worker"})
+        for service in ("server", "worker"):
+            self.assertIn("./blueprints:/blueprints/cube", auth[service]["volumes"])
+        for name in ("identity.py", "directory.py"):
+            code = (tree / "bootstrap" / name).read_text()
+            self.assertNotIn("cube-portal", code)
+            self.assertNotIn("cube-compute", code)
+        self.assertNotIn("import engine", code)
+        self.assertIn("ldap-reader", code)
+        self.assertNotIn("ak_is_group_member", code)
+
     def test_invalid(self):
         self.render(False, "site: {}\n")
         self.render(False, "typo: true\n")

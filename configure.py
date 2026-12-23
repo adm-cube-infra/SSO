@@ -189,6 +189,8 @@ def generate(cfg):
     ]:
         if image:
             services[key]["image"] = image
+    for component in ("server", "worker"):
+        services[component]["volumes"].append("./blueprints:/blueprints/cube")
     services["postgresql"].pop("env_file")
     values = dict(
         PG_DB=word(a["db_name"]), PG_USER=word(a["db_user"]), TZ=a["timezone"],
@@ -235,7 +237,7 @@ def generate(cfg):
         write("credentials/slo", secret(slo["api_token_file"]))
 
 
-INPUTS = ["wait_ready.py", "brand", "slo", "static-rotation.py", "auth.yml", "ldap.yml"]
+INPUTS = ["bootstrap", "wait_ready.py", "brand", "slo", "static-rotation.py", "auth.yml", "ldap.yml"]
 
 
 def main():
