@@ -1,0 +1,223 @@
+--- a/controller/oauth.go
++++ b/controller/oauth.go
+@@ -340,6 +340,9 @@
+ 	}
+ 
+ 	// 9. Setup login
++	if c.Param("provider") == "oidc" {
++		c.Set("cube_session", oauthUser.Extra["cube_session"])
++	}
+ 	setupLogin(user, migration, c)
+ }
+ 
+--- a/controller/user.go
++++ b/controller/user.go
+@@ -181,7 +181,9 @@
+ 		return
+ 	}
+ 	var bundle *service.AuthBundle
+-	if expectedAuthVersion > 0 {
++	if loginMethodFromContext(c) == "oauth:oidc" {
++		bundle, err = service.CreateCubeSession(user.Id, expectedAuthVersion, c.ClientIP(), c.Request.UserAgent(), c.GetString("cube_session"))
++	} else if expectedAuthVersion > 0 {
+ 		bundle, err = service.CreateLoginSessionAtAuthVersion(
+ 			user.Id,
+ 			expectedAuthVersion,
+--- a/oauth/oidc.go
++++ b/oauth/oidc.go
+@@ -34,6 +34,7 @@
+ }
+ 
+ type oidcUser struct {
++	CubeSession       string `json:"cube_session"`
+ 	OpenID            string `json:"sub"`
+ 	Email             string `json:"email"`
+ 	Name              string `json:"name"`
+@@ -165,6 +166,7 @@
+ 
+ 	return &OAuthUser{
+ 		ProviderUserID: oidcUser.OpenID,
++		Extra:          map[string]any{"cube_session": oidcUser.CubeSession},
+ 		Username:       oidcUser.PreferredUsername,
+ 		DisplayName:    oidcUser.Name,
+ 		Email:          oidcUser.Email,
+--- a/router/api-router.go
++++ b/router/api-router.go
+@@ -75,7 +75,7 @@
+ 		userRoute := apiRouter.Group("/user")
+ 		{
+ 			userRoute.POST("/auth/refresh", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), controller.RefreshAuth)
+-			userRoute.POST("/auth/logout", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), controller.AuthLogout)
++			userRoute.POST("/auth/logout", middleware.SessionCookieOriginGuard(), middleware.LogoutRateLimit(), middleware.DisableCache(), controller.AuthLogout)
+ 			userRoute.POST("/register", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), controller.Register)
+ 			userRoute.GET("/login/encryption-key", middleware.DisableCache(), controller.GetPasswordEncryptionKey)
+ 			userRoute.POST("/login", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), controller.Login)
+--- a/service/auth_session.go
++++ b/service/auth_session.go
+@@ -60,7 +60,13 @@
+ 	return createLoginSession(userID, expectedAuthVersion, loginMethod, ip, userAgent)
+ }
+ 
+-func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string) (*AuthBundle, error) {
++func CreateCubeSession(userID int, version int64, ip, ua, sid string) (*AuthBundle, error) {
++	if version <= 0 || sid == "" {
++		return nil, ErrLoginSessionInvalid
++	}
++	return createLoginSession(userID, version, "oauth:oidc", ip, ua, sid)
++}
++func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string, cube ...string) (*AuthBundle, error) {
+ 	user, err := model.GetUserCache(userID)
+ 	if err != nil {
+ 		return nil, err
+@@ -76,6 +82,13 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if activeCount >= int64(common.UserSessionActiveLimit) && loginMethod == "oauth:oidc" {
++		model.SweepCubeSessions(userID)
++		activeCount, err = model.CountActiveUserSessions(userID, now)
++		if err != nil {
++			return nil, err
++		}
++	}
+ 	if activeCount >= int64(common.UserSessionActiveLimit) {
+ 		return nil, model.ErrUserSessionLimit
+ 	}
+@@ -90,6 +103,12 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if len(cube) == 1 {
++		session.CubeSession = cube[0]
++	}
++	if !model.CubeWebSession(session, "check") {
++		return nil, ErrLoginSessionRevoked
++	}
+ 	if err := model.CreateUserSession(session); err != nil {
+ 		return nil, err
+ 	}
+@@ -146,6 +165,9 @@
+ 	if user.Status != common.UserStatusEnabled || user.AuthVersion != identity.UserAuthVersion {
+ 		return nil, nil, ErrLoginSessionRevoked
+ 	}
++	if !model.CubeWebSession(session, "check") {
++		return nil, nil, ErrLoginSessionRevoked
++	}
+ 	return session, user, nil
+ }
+ 
+@@ -262,6 +284,9 @@
+ 		_, _ = model.RevokeUserSession(session.UserID, session.SID, "user_security_changed")
+ 		return nil, nil, ErrLoginSessionRevoked
+ 	}
++	if !model.CubeWebSession(session, "check") {
++		return nil, nil, ErrLoginSessionRevoked
++	}
+ 	nextSecret := deriveNextRefreshSecret(sid, secret)
+ 	rotated, err := model.RotateUserSessionRefresh(session.UserID, sid, hashRefreshSecret(secret), hashRefreshSecret(nextSecret), time.Now().Unix(), RefreshReplayWindow)
+ 	if err != nil {
+--- a/service/auth_cleanup.go
++++ b/service/auth_cleanup.go
+@@ -27,6 +27,7 @@
+ }
+ 
+ func cleanupAuthArtifacts() {
++	model.SweepCubeSessions(0)
+ 	now := time.Now()
+ 	count, err := model.CountUserSessionsCreatedSince(0, now.Add(-time.Hour).Unix())
+ 	if err != nil {
+--- a/model/user_session.go
++++ b/model/user_session.go
+@@ -18,7 +18,7 @@
+ 	UserSessionStatusRevoking = "revoking"
+ 	UserSessionStatusRevoked  = "revoked"
+ 
+-	userSessionCacheSchema      = 1
++	userSessionCacheSchema      = 2
+ 	userSessionListLimit        = 100
+ 	userSessionRevokeBatchSize  = 500
+ 	userSessionCleanupScanLimit = 1000
+@@ -40,6 +40,7 @@
+ // RefreshHash values are HMAC digests supplied by the service layer; opaque
+ // refresh secrets are never persisted.
+ type UserSession struct {
++	CubeSession         string `json:"-" gorm:"type:char(36)"`
+ 	SID                 string `json:"sid" gorm:"column:sid;type:varchar(64);primaryKey"`
+ 	UserID              int    `json:"user_id" gorm:"column:user_id;not null;index:idx_user_sessions_user_status_expiry,priority:1;index:idx_user_sessions_user_created,priority:1"`
+ 	Version             int64  `json:"version" gorm:"type:bigint;not null;default:1"`
+@@ -68,6 +69,7 @@
+ }
+ 
+ type userSessionCacheEntry struct {
++	CubeSession     string
+ 	SID             string
+ 	UserID          int
+ 	Version         int64
+@@ -94,6 +96,7 @@
+ 		UserAuthVersion: session.UserAuthVersion,
+ 		Status:          session.Status,
+ 		LoginMethod:     session.LoginMethod,
++		CubeSession:     session.CubeSession,
+ 		IP:              session.IP,
+ 		UserAgent:       session.UserAgent,
+ 		CreatedAt:       session.CreatedAt,
+@@ -113,6 +116,7 @@
+ 		UserAuthVersion: entry.UserAuthVersion,
+ 		Status:          entry.Status,
+ 		LoginMethod:     entry.LoginMethod,
++		CubeSession:     entry.CubeSession,
+ 		IP:              entry.IP,
+ 		UserAgent:       entry.UserAgent,
+ 		CreatedAt:       entry.CreatedAt,
+@@ -346,7 +350,7 @@
+   'LoginMethod', ARGV[6], 'IP', ARGV[7], 'UserAgent', ARGV[8],
+   'CreatedAt', ARGV[9], 'LastActiveAt', ARGV[10], 'ExpiresAt', ARGV[11],
+   'RevokedAt', ARGV[12], 'RevokedReason', ARGV[13], 'CacheSchema', ARGV[14],
+-  'CacheExpiresAt', ARGV[16], 'CacheMAC', ARGV[17])
++  'CacheExpiresAt', ARGV[16], 'CacheMAC', ARGV[17], 'CubeSession', ARGV[18])
+ if ARGV[5] == 'active' then
+   redis.call('PEXPIREAT', KEYS[1], ARGV[15])
+ else
+@@ -357,7 +361,7 @@
+ 		entry.SID, entry.UserID, entry.Version, entry.UserAuthVersion, entry.Status,
+ 		entry.LoginMethod, entry.IP, entry.UserAgent, entry.CreatedAt, entry.LastActiveAt,
+ 		entry.ExpiresAt, entry.RevokedAt, entry.RevokedReason, entry.CacheSchema, redisExpiration,
+-		entry.CacheExpiresAt, mac,
++		entry.CacheExpiresAt, mac, entry.CubeSession,
+ 	).Int()
+ 	if err != nil {
+ 		return err
+@@ -578,6 +582,9 @@
+ 	if candidate.Status != UserSessionStatusActive || candidate.RevokedAt != 0 || candidate.ExpiresAt <= now {
+ 		return false, nil
+ 	}
++	if reason == "logout" && !CubeWebSession(&candidate, "logout") {
++		return false, ErrUserSessionInactive
++	}
+ 	if err := writeUserSessionDenyFence(&candidate, UserSessionStatusRevoking, now, reason); err != nil {
+ 		return false, err
+ 	}
+@@ -642,6 +649,9 @@
+ 		if !validCurrent && !validPrevious {
+ 			return nil
+ 		}
++		if reason == "logout" && !CubeWebSession(&session, "logout") {
++			return ErrUserSessionInactive
++		}
+ 		if err := writeUserSessionDenyFence(&session, UserSessionStatusRevoking, now, reason); err != nil {
+ 			return err
+ 		}
+--- a/middleware/rate-limit.go
++++ b/middleware/rate-limit.go
+@@ -288,3 +288,11 @@
+ 	}
+ 	return userRateLimitFactory(common.SearchRateLimitNum, common.SearchRateLimitDuration, "SR")
+ }
++
++// A busy login/refresh bucket must not block the user from signing out.
++func LogoutRateLimit() func(c *gin.Context) {
++	if common.CriticalRateLimitEnable {
++		return rateLimitFactory(common.CriticalRateLimitNum, common.CriticalRateLimitDuration, "LOGOUT")
++	}
++	return defNext
++}

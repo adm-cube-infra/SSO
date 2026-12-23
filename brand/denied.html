@@ -1,0 +1,27 @@
+{% extends "login/base_full.html" %}
+{% block title %}访问受限 · Cube ID{% endblock %}
+{% block card_title %}访问受限{% endblock %}
+{% block card %}
+<div class="pf-c-form">
+  {% if user.is_authenticated %}
+    <div class="ak-c-form-static">
+      <div class="primary-content">{{ user.username }}</div>
+      <div class="links"><a href="{{ cancel }}">切换账号</a></div>
+    </div>
+  {% endif %}
+  <h1 class="pf-c-title pf-m-lg">
+    {% if request.path == "/application/o/authorize/" and request.GET.client_id == "overleaf" %}
+      当前账号没有访问 Overleaf 的权限
+    {% elif request.path == "/application/o/authorize/" and request.GET.client_id == "ai" %}
+      当前账号没有访问 Cube AI 的权限
+    {% elif request.path == "/application/o/authorize/" and request.GET.client_id == "usage" %}
+      当前账号没有访问 Cube Usage 的权限
+    {% else %}
+      当前请求未获授权
+    {% endif %}
+  </h1>
+  {% if error %}<p>{{ error }}</p>{% endif %}
+  {% if policy_result %}{% for message in policy_result.messages %}<p>{{ message }}</p>{% endfor %}{% endif %}
+  <a id="ak-back-home" href="/" class="pf-c-button pf-m-primary pf-m-block">返回 Cube ID</a>
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+--- a/services/web/cube.mjs
++++ b/services/web/cube.mjs
+@@ -79,10 +79,11 @@
+   const id = links[0].externalUserId
+   return links.length === 1 && typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id) ? id : false
+ }
+-function request(path, deadline) {
++function request(path, deadline, sessionHeaders) {
+   return new Promise((resolve, reject) => {
+-    const req = https.get(new URL(path, remote), {
+-      headers: { Authorization: 'Bearer ' + token },
++    const req = https.request(new URL(path, remote), {
++      method: sessionHeaders ? "POST" : "GET",
++      headers: { Authorization: 'Bearer ' + token, ...sessionHeaders },
+       agent,
+       rejectUnauthorized: true,
+     }, res => {
+@@ -90,6 +91,7 @@
+       resolve(res)
+     })
+     req.on('error', reject)
++    req.end()
+     const limit = setTimeout(() => req.destroy(Error('Cube ID timeout')), deadline)
+     req.once('close', () => clearTimeout(limit))
+   })
+@@ -107,7 +109,21 @@
+   return 503
+ }
+ 
+-export async function cubeAllowed(id, sessionUser = null, admin = false, bindingChange = false, external = entry.getStore()) {
++// Only inspect the token saved server-side by passport after OIDC login.
++export async function cubeSession(session, action = 'check', expectedSub) {
++  try {
++    const claims = JSON.parse(Buffer.from(session.idToken.split('.')[1], 'base64url'))
++    if (!claims.cube_session || !claims.sub || (expectedSub && claims.sub !== expectedSub)) return false
++    const res = await request('/slo/' + action, timeout, {
++      'X-Cube-Subject': claims.sub, 'X-Cube-Session': claims.cube_session,
++    })
++    return res.statusCode === 204
++  } catch {
++    return false
++  }
++}
++
++export async function cubeAllowed(id, sessionUser = null, admin = false, bindingChange = false, external = entry.getStore(), session = null) {
+   if (!enabled) return true
+   try {
+     const user = await client.db('sharelatex').collection('users').findOne(
+@@ -117,6 +133,7 @@
+     const sub = subject(user)
+     if (sub === null) return !admin || Boolean(user.isAdmin)
+     if (!sub || bindingChange || user.CUBE_SUSPENDED) return false
++    if (session?.externalAuth === 'oidc' && !await cubeSession(session, 'check', sub)) return false
+     const code = await status(sub, external)
+     if (sessionUser) {
+       sessionUser.isAdmin = code === 201
+--- a/services/real-time/app/js/Router.js
++++ b/services/real-time/app/js/Router.js
+@@ -348,10 +348,10 @@
+       const external = isExternal(headers?.host)
+       const guarded = enabled && user._id !== 'anonymous-user'
+       if (guarded) {
+-        if (!await cubeAllowed(user._id, null, false, false, external)) return client.disconnect()
++        if (!await cubeAllowed(user._id, null, false, false, external, session)) return client.disconnect()
+         if (client.disconnected) return
+         const check = async () => {
+-          if (!await cubeAllowed(user._id, null, false, false, external) && !client.disconnected) client.disconnect()
++          if (!await cubeAllowed(user._id, null, false, false, external, session) && !client.disconnected) client.disconnect()
+         }
+         const timer = setInterval(check, sessionInterval)
+         checks.add(check)
+@@ -704,7 +704,7 @@
+         if (!guarded) return applyEdit(docId, update, callback)
+         updates = updates.then(async () => {
+           if (client.disconnected) return
+-          if (!await cubeAllowed(user._id, null, false, false, external)) return client.disconnect()
++          if (!await cubeAllowed(user._id, null, false, false, external, session)) return client.disconnect()
+           if (!client.disconnected) applyEdit(docId, update, callback)
+         }).catch(() => client.disconnect())
+       })
+--- a/services/web/modules/authentication/oidc/app/src/OIDCAuthenticationController.mjs
++++ b/services/web/modules/authentication/oidc/app/src/OIDCAuthenticationController.mjs
+@@ -1,3 +1,4 @@
++import { enabled, cubeSession } from '../../../../../cube.mjs'
+ import logger from '@overleaf/logger'
+ import passport from 'passport'
+ import Settings from '@overleaf/settings'
+@@ -188,6 +189,12 @@
+   },
+   async passportLogout(req, res, next) {
+ // TODO: instead of storing idToken in session, use refreshToken to obtain a new idToken?
++    if (enabled) {
++      if (!await cubeSession(req.session, 'logout')) return res.sendStatus(503)
++      logLogout(req)
++      await endSession(req)
++      return AsyncFormHelper.redirect(req, res, '/login')
++    }
+     const idTokenHint = req.session.idToken
+     logLogout(req)
+     await endSession(req)
+--- a/services/web/app/src/infrastructure/Server.mjs
++++ b/services/web/app/src/infrastructure/Server.mjs
+@@ -236,7 +236,7 @@
+     if (!user) return next()
+     const binding = req.path.toLowerCase().replace(/\/+$/, '') === '/user/oauth-unlink' ||
+        req.query.intent === 'link' || req.session.intent === 'link'
+-    if (!await cubeAllowed(user._id, user, false, binding)) return denyCube(req, res)
++    if (!await cubeAllowed(user._id, user, false, binding, undefined, req.session)) return denyCube(req, res)
+     next()
+   })
+ }

@@ -1,0 +1,505 @@
+/* Cube ID · authentik injects this stylesheet into each native shadow root. */
+:root {
+  --cube-canvas: #f4f7f6;
+  --cube-card: #fff;
+  --cube-ink: #172921;
+  --cube-muted: #54685e;
+  --cube-line: #dfe7e3;
+  --cube-primary: #006b51;
+  --cube-active: #e3f3eb;
+  --cube-on: #fff;
+  --cube-shadow: 0 8px 32px #143a2910;
+  --cube-font:
+    "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  --cube-canvas: #0d1311;
+  --cube-card: #151e1b;
+  --cube-ink: #eef6f1;
+  --cube-muted: #a5b8ae;
+  --cube-line: #30413a;
+  --cube-primary: #84d9b3;
+  --cube-active: #20352a;
+  --cube-on: #11251a;
+  --cube-shadow: 0 8px 36px #0002;
+}
+body:has(ak-interface-user, ak-flow-executor) {
+  --cube-surface: enabled;
+}
+@container style(--cube-surface: enabled) {
+  :host {
+    --ak-accent: var(--cube-primary) !important;
+    --pf-global--primary-color--100: var(--cube-primary) !important;
+    --pf-global--primary-color--200: var(--cube-primary) !important;
+    --pf-global--link--Color: var(--cube-primary) !important;
+    --pf-global--active-color--100: var(--cube-primary) !important;
+    --pf-global--FontFamily--sans-serif: var(--cube-font) !important;
+    --pf-global--FontFamily--heading--sans-serif: var(--cube-font) !important;
+  }
+  .pf-c-page,
+  .pf-c-page__main {
+    background: var(--cube-canvas) !important;
+    color: var(--cube-ink);
+    font-family: var(--cube-font);
+  }
+  .pf-c-card,
+  .pf-c-modal-box,
+  .pf-c-dropdown__menu,
+  .pf-c-alert,
+  .pf-c-empty-state {
+    border-radius: 14px !important;
+  }
+  .pf-c-card {
+    border: 1px solid var(--cube-line);
+    box-shadow: none !important;
+    background: var(--cube-card) !important;
+  }
+  .pf-c-button,
+  .pf-c-button::after,
+  .pf-c-form-control {
+    border-radius: 9px !important;
+  }
+  .pf-c-button.pf-m-primary:not(:disabled):not(.pf-m-disabled) {
+    background: var(--cube-primary) !important;
+    color: var(--cube-on) !important;
+    font-weight: 600;
+  }
+  .pf-c-button.pf-m-primary:not(:disabled):hover {
+    filter: brightness(1.09);
+  }
+  .pf-c-form-control:not([aria-invalid="true"]):not(:disabled) {
+    background-color: var(--cube-card);
+    border: 1px solid var(--cube-line);
+    color: var(--cube-ink);
+  }
+  .pf-c-form-control:focus-visible {
+    outline: 2px solid var(--cube-primary);
+    outline-offset: 2px;
+  }
+  .pf-c-page__main-section,
+  .pf-c-page__main-nav {
+    background: transparent !important;
+  }
+  :host(ak-interface-user) header.pf-c-page__header {
+    background: var(--cube-card) !important;
+    border-bottom: 1px solid var(--cube-line);
+    color: var(--cube-ink);
+    box-shadow: none !important;
+  }
+  :host(ak-interface-user) header.pf-c-page__header {
+    padding-inline: 4%;
+    min-height: 68px;
+  }
+  :host(ak-interface-user) .pf-c-page__header-brand {
+    padding: 0 !important;
+  }
+  :host(ak-interface-user) .pf-c-brand {
+    width: 128px;
+    height: 34px;
+    max-height: none !important;
+  }
+  :host(ak-nav-buttons) .pf-c-button.pf-m-plain,
+  :host(ak-user-switcher) #user-switcher-toggle {
+    color: var(--cube-ink) !important;
+  }
+  :host(ak-tabs) .pf-c-tabs.pf-m-vertical {
+    background: var(--cube-card);
+    border: 1px solid var(--cube-line);
+    border-radius: 14px;
+    padding: 10px;
+  }
+  :host(ak-tabs) .pf-c-tabs__item.pf-m-current .pf-c-tabs__link {
+    color: var(--cube-primary) !important;
+    background: var(--cube-active) !important;
+    border-radius: 8px;
+    font-weight: 650;
+  }
+  :host(ak-user-settings) .pf-c-page__main {
+    width: min(1220px, 94%);
+    margin-inline: auto;
+  }
+  :host(ak-library-impl) {
+    width: min(1220px, 92%);
+    margin: 30px auto;
+    padding: 0 !important;
+  }
+  :host(ak-library-impl) div.pf-c-page__header {
+    border-radius: 18px;
+    border: 1px solid var(--cube-line);
+    padding: 28px;
+    background: linear-gradient(
+      115deg,
+      var(--cube-card),
+      var(--cube-active)
+    ) !important;
+    gap: 12px;
+  }
+  :host(ak-library-impl) h1.pf-c-page__title {
+    font: 700 26px/1.4 var(--cube-font);
+    color: var(--cube-ink);
+  }
+  #application-search-input {
+    font-size: 15px !important;
+    min-height: 42px;
+    padding-inline: 14px;
+  }
+  :host(ak-library-impl) fieldset.ak-c-fieldset {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(248px, 100%), 1fr));
+    gap: 16px !important;
+  }
+  :host(ak-library-impl) [part="card-wrapper"] {
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0;
+  }
+  :host(ak-library-impl) [part="card"] {
+    min-height: 166px;
+    width: 100% !important;
+    transition:
+      border-color 0.18s,
+      box-shadow 0.18s;
+  }
+  :host(ak-library-impl) [part="card"]:hover {
+    border-color: var(--cube-primary);
+    box-shadow: var(--cube-shadow) !important;
+  }
+  :host(ak-library-impl) ak-app-icon {
+    --icon-height: 54px !important;
+    --icon-border: 0px !important;
+  }
+  :host(ak-app-icon) img.icon {
+    filter: none !important;
+  }
+  :host(ak-library-impl) .pf-c-card__title {
+    font-weight: 650;
+    color: var(--cube-ink);
+  }
+  /* Authentication, consent, password, and sign-out all use the native flow executor. */
+  :host(ak-flow-executor) .pf-c-login {
+    background:
+      radial-gradient(ellipse at 12% 0%, var(--cube-active), transparent 56%),
+      radial-gradient(
+        ellipse at 100% 100%,
+        var(--cube-active),
+        transparent 54%
+      ),
+      var(--cube-canvas) !important;
+    font-family: var(--cube-font);
+    color: var(--cube-ink);
+    padding-inline: 16px;
+  }
+  :host(ak-flow-executor) .pf-c-login__main {
+    background: var(--cube-card) !important;
+    border: 1px solid var(--cube-line);
+    border-radius: 22px;
+    box-shadow: var(--cube-shadow) !important;
+    overflow: visible;
+    max-width: 100%;
+  }
+  :host(ak-flow-executor) .pf-c-login__main-header.pf-c-brand {
+    padding: 36px 40px 0 !important;
+    justify-content: flex-start;
+  }
+  :host(ak-flow-executor) .branding-logo {
+    width: 148px !important;
+    height: 40px !important;
+    object-fit: contain;
+  }
+  :host(ak-flow-card) .pf-c-login__main-header {
+    padding: 24px 40px 0 !important;
+  }
+  :host(ak-flow-card) .pf-c-login__main-body {
+    padding: 22px 40px 36px !important;
+  }
+  :host(ak-flow-card) .pf-c-title {
+    font: 700 24px/1.4 var(--cube-font) !important;
+    letter-spacing: 0;
+    color: var(--cube-ink);
+  }
+  :host(ak-flow-executor) .pf-c-login__footer {
+    display: none;
+  }
+  :host(ak-locale-select) select {
+    background-color: var(--cube-card) !important;
+    color: var(--cube-muted) !important;
+    border: 1px solid var(--cube-line);
+    border-radius: 9px;
+  }
+  :host(ak-stage-identification) .pf-c-form-control,
+  :host(ak-stage-password) .pf-c-form-control,
+  .pf-c-button.pf-m-block {
+    min-height: 44px;
+  }
+  @media (max-width: 620px) {
+    :host(ak-flow-executor) .pf-c-login__main-header.pf-c-brand,
+    :host(ak-flow-card) .pf-c-login__main-header,
+    :host(ak-flow-card) .pf-c-login__main-body {
+      padding-inline: 22px !important;
+    }
+    :host(ak-library-impl) div.pf-c-page__header {
+      padding: 18px;
+    }
+    :host(ak-interface-user) .pf-c-brand {
+      width: 104px;
+    }
+  }
+  /* Keep native navigation and form behavior, including the keyboard controls. */
+  .cube-home {
+    margin-inline: 18px auto;
+    font: 600 14px var(--cube-font);
+    color: var(--cube-primary);
+    white-space: nowrap;
+  }
+  :host(ak-interface-user) header.pf-c-page__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  :host(ak-interface-user) header .pf-c-page__header-brand {
+    margin-inline-end: 0;
+  }
+  :host(ak-interface-user) ak-nav-buttons {
+    flex: none;
+  }
+  :host(ak-interface-user)
+    header:has(+ .pf-c-page__drawer ak-library)
+    .cube-home {
+    visibility: hidden;
+  }
+  :host(ak-user-settings) .pf-c-page__main {
+    padding-block: 26px;
+  }
+  :host(ak-user-settings) .pf-c-page__main::before {
+    content: "Cube ID 账号设置";
+    font: 700 25px/1.4 var(--cube-font);
+    margin: 0 0 18px;
+    display: block;
+    color: var(--cube-ink);
+  }
+  :host(ak-tabs) .pf-c-tabs.pf-m-vertical {
+    min-width: 200px;
+    padding: 12px;
+  }
+  :host(ak-tabs) .pf-c-tabs__link {
+    font-size: 15px;
+    border-radius: 8px;
+  }
+  :host(ak-library-impl) [part="card"] {
+    aspect-ratio: auto !important;
+    height: 178px !important;
+  }
+  :host(ak-library-impl) .card-header-aspect-wrapper {
+    aspect-ratio: auto !important;
+  }
+  :host(ak-library-impl:not([data-cube-ready])) {
+    animation: cube-reveal 0s 1.25s backwards;
+  }
+  @keyframes cube-reveal {
+    from {
+      opacity: 0;
+    }
+  }
+  cube-appearance {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    border: 1px solid var(--cube-line);
+    border-radius: 11px;
+    padding: 3px;
+    background: var(--cube-canvas);
+  }
+  cube-appearance button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    color: var(--cube-muted);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    background: transparent;
+  }
+  cube-appearance button:is(:hover, [aria-pressed="true"]) {
+    color: var(--cube-primary);
+    background: var(--cube-active);
+  }
+  cube-appearance button:focus-visible {
+    outline: 2px solid var(--cube-primary);
+  }
+  .cube-flow-theme {
+    position: absolute;
+    right: 24px;
+    top: 20px;
+    z-index: 5;
+  }
+  :host(ak-locale-select) {
+    width: 146px !important;
+    max-width: 42vw;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  :host(ak-locale-select) select {
+    font: 500 14px var(--cube-font);
+    height: 38px;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  :host(ak-flow-executor) .pf-c-login__main {
+    width: min(510px, 100%) !important;
+    justify-self: center;
+    background: var(--cube-card) url("/static/cube/lines.svg") top right/43%
+      auto no-repeat !important;
+    overflow: hidden;
+  }
+  :host(ak-flow-executor) .pf-c-login__main-header.pf-c-brand {
+    background: none !important;
+  }
+  :host(ak-flow-executor) .pf-c-login {
+    padding-block: 84px 36px;
+    min-height: 100dvh;
+  }
+  :host(ak-flow-card) .pf-c-login__main-body {
+    padding-bottom: 26px !important;
+  }
+  :host(ak-stage-identification) form.pf-c-form,
+  :host(ak-stage-password) form.pf-c-form {
+    gap: 20px !important;
+    padding-bottom: 6px !important;
+  }
+  :host(ak-stage-identification) .pf-m-action,
+  :host(ak-stage-password) .pf-m-action {
+    margin-block: 0 !important;
+  }
+  :host(ak-stage-identification) .pf-c-form__label,
+  :host(ak-stage-password) .pf-c-form__label {
+    padding-bottom: 7px;
+  }
+  @media (max-width: 780px) {
+    :host(ak-interface-user) header.pf-c-page__header {
+      gap: 6px;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+    }
+    :host(ak-interface-user) header .cube-home {
+      margin-inline: 4px auto;
+      font-size: 13px;
+    }
+    :host(ak-interface-user) header cube-appearance {
+      display: none;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical {
+      min-width: 0;
+      padding: 6px;
+    }
+    :host(ak-user-settings) .pf-c-page__main::before {
+      font-size: 21px;
+    }
+    .cube-flow-theme {
+      right: 14px;
+      top: 18px;
+    }
+  }
+  .cube-flow-theme {
+    position: fixed;
+    right: 80px;
+    z-index: 1000;
+  }
+  :host(ak-locale-select) {
+    position: fixed !important;
+    top: 20px !important;
+    left: 24px !important;
+    padding: 0 !important;
+  }
+  :host(ak-locale-select) select {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding-inline: 14px 30px !important;
+  }
+  :host(ak-flow-executor) .pf-c-login__main > :not(.pf-c-brand) {
+    padding-bottom: 0 !important;
+  }
+  @media (max-width: 780px) {
+    .cube-flow-theme {
+      right: 65px;
+    }
+    :host(ak-locale-select) {
+      left: 14px !important;
+    }
+  }
+  :host(ak-user-settings) ak-tabs {
+    min-width: 0;
+  }
+  :host(ak-user-stage-prompt) ak-flow-card {
+    --cube-settings-inline: 0px;
+  }
+  :host(ak-flow-card) .pf-c-login__main-body {
+    padding-inline: var(--cube-settings-inline, 40px) !important;
+  }
+  @media (max-width: 780px) {
+    :host(ak-flow-card) .pf-c-login__main-body {
+      padding-inline: var(--cube-settings-inline, 22px) !important;
+    }
+    :host(ak-user-settings) ak-tabs {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical {
+      width: 100% !important;
+      flex: none !important;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical .pf-c-tabs__list {
+      display: flex !important;
+      flex-flow: row wrap !important;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical .pf-c-tabs__item {
+      flex: none !important;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical .pf-c-tabs__link {
+      padding: 8px !important;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+    :host(ak-tabs) .pf-c-page__main-section {
+      padding: 12px 0 !important;
+      width: 100%;
+      min-width: 0;
+    }
+    :host(ak-form-element-horizontal) .pf-c-form__group {
+      display: flex !important;
+      flex-direction: column;
+      gap: 6px;
+    }
+    :host(ak-interface-user) header.pf-c-page__header {
+      height: auto !important;
+    }
+  }
+  @media (max-width: 780px) {
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical,
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical :is(ul, li, a) {
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      align-items: center !important;
+      align-content: flex-start !important;
+      margin: 0 !important;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical ul {
+      width: 100% !important;
+      max-width: none !important;
+      flex: 1 !important;
+    }
+    :host(ak-tabs) .pf-c-tabs.pf-m-vertical {
+      display: block !important;
+    }
+    :host(ak-user-settings) ak-tabs {
+      overflow: auto !important;
+    }
+  }
+}
+body:has(ak-interface-user, ak-flow-executor) {
+  background: var(--cube-canvas);
+  font-family: var(--cube-font);
+  color: var(--cube-ink);
+}

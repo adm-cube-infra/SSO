@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120">
+<g fill="none" stroke="#479e80" stroke-width="1.1" stroke-linejoin="round">
+<defs><g id="box"><path d="M0 0 31 17.5v35L0 70l-31-17.5v-35zM0 70V35L-31 17.5M0 35l31-17.5M-15.5 8.75l31 17.5"/></g></defs>
+<g opacity=".32"><use href="#box" x="113" y="-27"/><use href="#box" x="175" y="-27"/><use href="#box" x="237" y="-27"/><use href="#box" x="206" y="25.5"/></g>
+<g opacity=".64"><use href="#box" x="144" y="25.5"/><path d="M113 43H40L18 65H7M175 78h27l21 21h17"/><circle fill="#479e80" cx="7" cy="65" r="3"/></g></g>
+</svg>

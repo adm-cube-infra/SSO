@@ -1,0 +1,16 @@
+[Unit]
+Description=Cube ID web session back channel
+After=cube-check.service network-online.target
+[Service]
+User=cube-check
+LoadCredential=slo:/root/lab/guard/slo
+LoadCredential=clients:/root/lab/guard/slo-clients
+ExecStart=/usr/bin/python3 -I /usr/local/lib/cube-slo.py
+Restart=always
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/cube-check
+ProtectHome=yes
+PrivateTmp=yes
+[Install]
+WantedBy=multi-user.target
