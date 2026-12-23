@@ -40,6 +40,13 @@ class ConfigTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode == 0, success, result.stderr)
 
+    def test_authentication_host(self):
+        self.data["site"]["host_suffix"] = "-val9"
+        self.render()
+        text = (self.target / ".env").read_text()
+        self.assertIn("AUTHENTIK_WEB__BASE_URL", text)
+        self.assertIn("https://id-val9.campus.example.net", text)
+
     def test_invalid(self):
         self.render(False, "site: {}\n")
         self.render(False, "typo: true\n")

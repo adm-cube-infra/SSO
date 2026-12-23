@@ -35,6 +35,8 @@ python3 -m unittest test_config
 
 ### 认证服务部署
 
+先在管理节点部署 SSO 和 Portal，其他应用可后续接入。`AUTHENTIK_WEB__BASE_URL` 从内网域名和后缀生成，首次启动前核对其与实际认证入口一致。
+
 在生成目录中分别运行 `docker compose -p auth -f auth.yml config --quiet` 和 `docker compose -p ldap -f ldap.yml config --quiet`，确认后分别使用对应项目名和文件启动。首次启动前需要提供数据库密码、authentik 密钥和 LDAP Outpost 令牌。配置的密钥路径在生成机读取，空路径表示由部署环境另外提供。Auth 服务使用 `.env`，LDAP 单独使用 `ldap.env`。
 
 品牌页面按内外域名生成门户跳转，拒绝页使用各服务的客户端 ID。将 `credentials/` 下生成的 slo、slo-clients 安装到 `slo.credential_directory`，按生成的 systemd 单元部署 SLO 服务。各应用需使用各自匹配的令牌。SSO 客户端、用户和登录流程仍在 authentik 管理。
@@ -44,3 +46,7 @@ python3 -m unittest test_config
 部署前请替换示例地址、域名和节点配置，单独提供密钥、证书与环境变量。跨服务安装脚本和现场运维资料由部署环境单独管理。
 
 相关组件包括 [Usage](https://github.com/adm-cube-infra/Usage)、[Portal](https://github.com/adm-cube-infra/Portal)、[Compute](https://github.com/adm-cube-infra/Compute)。
+
+### 首次启动检查
+
+在管理节点上加载由部署生成的认证环境变量后，执行 `python3 wait_ready.py`。脚本按 `AUTHENTIK_WEB__BASE_URL` 检查健康端点、默认登录跳转和登录页面。提供 `AUTHENTIK_BOOTSTRAP_TOKEN` 时还会确认初始管理员已启用。首次启动期间，数据库迁移和默认登录流程可能在不同时间完成。检查成功后再开放门户和配置应用。

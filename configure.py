@@ -191,7 +191,8 @@ def generate(cfg):
             services[key]["image"] = image
     services["postgresql"].pop("env_file")
     values = dict(
-        PG_DB=word(a["db_name"]), PG_USER=word(a["db_user"]), TZ=a["timezone"]
+        PG_DB=word(a["db_name"]), PG_USER=word(a["db_user"]), TZ=a["timezone"],
+        AUTHENTIK_WEB__BASE_URL=f"https://id{suffix}.{internal}",
     )
     for k, filename in {
         "PG_PASS": a["db_password_file"],
@@ -234,7 +235,7 @@ def generate(cfg):
         write("credentials/slo", secret(slo["api_token_file"]))
 
 
-INPUTS = ["brand", "slo", "static-rotation.py", "auth.yml", "ldap.yml"]
+INPUTS = ["wait_ready.py", "brand", "slo", "static-rotation.py", "auth.yml", "ldap.yml"]
 
 
 def main():

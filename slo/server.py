@@ -109,6 +109,18 @@ def process(subject, sid, logout):
         return 204 if row and row[0] == subject and row[1] > time.time() else 401
 
 
+def instance_token(auth):
+    import hashlib
+    try:
+        key=(credentials/"modules").read_bytes().strip()
+        if len(key)<32:
+            return False
+        snapshot=json.loads(Path("/var/lib/cube-check/grants.json").read_bytes())
+        return any(hmac.compare_digest(auth.encode(),("Bearer "+hmac.new(key,(app["instance"]+":slo").encode(),hashlib.sha256).hexdigest()).encode()) for app in snapshot.get("instances",[]) if app["phase"]=="active")
+    except (ValueError,OSError,KeyError):
+        return False
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -153,11 +165,11 @@ class Handler(BaseHTTPRequestHandler):
                     return
             except Exception:
                 code = 503
-        if self.path in ("/slo/check", "/slo/logout") and any(
+        if self.path in ("/slo/check", "/slo/logout") and (instance_token(token) or any(
             hmac.compare_digest(token.encode(), ("Bearer " + v).encode())
             for v in clients.values()
             if v
-        ):
+        )):
             try:
                 sub, sid = (
                     str(UUID(self.headers.get(k, "")))
