@@ -8,7 +8,7 @@ SSO 可独立运行，只需要本仓库。第一、二节提供 authentik、原
 
 提前添加内网管理名和 ID 名的 A 记录，每个名称指向管理机同一个内网 IPv4。下方示例对应 management-demo.internal.example.org 和 id-demo.internal.example.org。开发时可在 hosts 中配置。下方脚本使用已解析的管理名生成监听配置。只安装 SSO 且没有管理名解析时，将 site.management_ip 填为实际 IPv4 即可，脚本中相应使用 os.environ["M"]。内部证书包含管理名，无需为此添加公网解析。
 
-在管理节点 M 上以 root 使用 Bash。以下是一套从空白 Debian 13 amd64 开始的参考配置。示例保留端口、路径、LDAP 基准 DN 和服务名，替换地址及域名。所有代码块按顺序在同一终端执行，断线后重新加载 `/root/lab/site`。文件和容器名与应用代码有关，首装完成后不要再次生成密钥或重建数据库。
+在管理节点 M 上以 root 使用 Bash。以下是一套从空白 Debian 13（amd64 或 arm64）开始的参考配置。示例保留端口、路径、LDAP 基准 DN 和服务名，替换地址及域名。所有代码块按顺序在同一终端执行，断线后重新加载 `/root/lab/site`。文件和容器名与应用代码有关，首装完成后不要再次生成密钥或重建数据库。
 
 ```bash
 set -euo pipefail
@@ -50,10 +50,14 @@ python3 src/SSO/configure.py --config "$BASE/src/SSO/config.yaml" --output "$BAS
 ```bash
 cd /root/lab
 chmod 600 web.key
+install -m644 cube-sso/bootstrap/web.inc /etc/nginx/cube-web.inc
+install -m644 cube-sso/bootstrap/web-default.conf /etc/nginx/conf.d/00-cube-web.conf
 cat >/root/lab/id.template <<'NGINX'
 map $http_upgrade $cube_connection { default upgrade; "" close; }
 server {
  listen @M@:443 ssl default_server;
+ set $cube_lan_address @M@;
+ include /etc/nginx/cube-web.inc;
  server_name @ID@;
  if ($host != @ID@) { return 421; }
  ssl_certificate /root/lab/web.crt;
@@ -90,6 +94,7 @@ docker compose -p auth config --quiet
 docker compose -p auth up -d
 ( set -a; source .env; set +a; python3 ../cube-sso/wait_ready.py )
 cd /root/lab/auth
+python3 ../cube-sso/bootstrap/instance.py --init
 python3 ../cube-sso/bootstrap/pki.py signing
 cd ..
 ( set -a; source auth/.env; set +a; python3 cube-sso/bootstrap/brand.py )
@@ -172,3 +177,29 @@ ldapsearch -LLL -x -H "ldaps://$ID:636" -D 'cn=CUBE_LDAP_READER,ou=users,dc=cube
 初始化阶段使用 authentik 自带的 akadmin 和引导令牌。完成后，LDAP 使用 CUBE_LDAP_READER，Portal 读取目录使用 CUBE_STATUS_READER，组同步使用 CUBE_POSIX_ROLES，统一退出使用 CUBE_WEB_LOGOUT。后三个账号由 Portal 接入时创建。保留 authentik 自管的 outpost 身份。人员账号不承担运行凭据的职责。
 
 若安装 Portal，先给另一名人员授予 IAM 超级管理员并在独立浏览器核对权限，再考虑停用引导账号。统一退出服务需要与 Portal 同版的 slo/server.py，以识别各实例的新密钥版本。安装后在门户的证书管理中轮换，勿单独重置一端的令牌。仅部署 SSO 时请自行管理 LDAP 绑定账号和各客户端。
+
+## 实例身份与升级
+
+独立 SSO 可在首次运行 configure.py 前填写 `instances.sso`。只接受完整 UUID，留空在第一次初始化时生成。渲染结果 cube-sso/instance.json 保存期望值，运行时的真实 UUID 与安装密钥在 auth/cube-instance.json。文件只允许 root 读取，单独加密备份。数据库 cube_sso_identity 只保存 UUID 和校验值。Portal 首装时读取同一个身份。
+
+全新安装已包含初始化步骤。旧版升级时先备份数据库，核对 Compose 项目和数据卷，按第一节重新渲染并更新 cube-sso。下面第一条命令仅用于首次登记这套已核实的旧库。日常升级和恢复只执行第二条。
+
+```bash
+cd /root/lab/auth
+python3 ../cube-sso/bootstrap/instance.py --init
+python3 ../cube-sso/bootstrap/instance.py
+```
+
+恢复时保留原数据库、auth/.env 和 auth/cube-instance.json。验证失败应检查备份配对，不能用新密钥覆盖旧标记。部署管理门户时另为 Portal 和管理节点各分配一个 UUID。
+
+## 多网卡入口
+
+首次启用前确认防火墙仅允许受信任的内网和虚拟网络访问 TCP 443。Web 站点同时监听管理地址及所有 IPv4 接口。额外网卡沿用内网域名、证书和回调，拒绝未知 SNI。LDAP、管理 IP 虚拟主机、节点接口和 Tunnel 不使用这个通配监听。客户端若通过 EasyTier 直连，使用内网登录规则，不能依赖公网 Access 拦截直连请求。不要在服务器上将管理域名改为客户端虚拟网地址。
+
+已有独立 SSO 可以在加载站点环境后执行以下升级。脚本备份参考配置，执行 nginx -t 并重启 Nginx，适合维护窗口。已安装 Portal 的主机使用 Portal 手册中的完整命令。
+
+```bash
+cd /root/lab
+source ./site
+python3 cube-sso/bootstrap/web_listeners.py "$M" --id "$ID"
+```

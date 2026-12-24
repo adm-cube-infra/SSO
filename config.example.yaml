@@ -1,3 +1,6 @@
+# 独立实例 UUID，留空由首次安装分配。恢复时使用原库与安装密钥。
+instances:
+  sso: ""
 # 域名不带协议。生产环境可将 host_suffix 设为 ""。
 site:
   # 可直接填管理内网域名，如 management-test.internal.example.org，首装时须可解析。
