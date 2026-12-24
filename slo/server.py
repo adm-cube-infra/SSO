@@ -14,11 +14,10 @@ from uuid import UUID
 credentials = Path(os.environ["CREDENTIALS_DIRECTORY"])
 key = (credentials / "slo").read_text().strip()
 clients = json.loads((credentials / "clients").read_text())
-tls = ssl.create_default_context()
 
 
 def api(method, path):
-    conn = http.client.HTTPSConnection("192.0.2.229", context=tls, timeout=3)
+    conn = http.client.HTTPSConnection("192.0.2.229", context=ssl.create_default_context(), timeout=3)
     try:
         conn.request(
             method, "/api/v3/core/" + path, headers={"Authorization": "Bearer " + key}

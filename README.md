@@ -58,3 +58,7 @@ python3 -m unittest test_config
 1. 安装 Cube 登录主题，等待身份服务重启并完成就绪检查。用浏览器登录一次，确认能进入 authentik 用户界面。
 2. 部署 LDAPS 时检查证书的 SAN 和签发 CA 的关键扩展。按 [部署指南](Deploy.md) 运行严格证书校验，再通过受信任的目录连接查询管理员。
 3. 需要应用授权和会话管理时，在同一台管理机继续安装 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md)。计算节点和业务应用可以随后按需接入。
+
+### 内部证书
+
+按 [Deploy.md](Deploy.md) 首装时生成 20 年内部 CA 和 10 年服务器证书。authentik 两张内置签名证书在初始化阶段沿用原密钥和数据库标识重新签发十年，避免改动 Provider 引用。Web 域名证书由 Nginx 单独维护。Portal 可选接入证书管理，独立 SSO 无需安装 Portal。

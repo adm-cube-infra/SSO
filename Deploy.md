@@ -10,7 +10,7 @@ SSO 可独立运行，只需要本仓库。第一、二节提供 authentik、原
 set -euo pipefail
 umask 022
 apt-get update
-apt-get install -y --no-install-recommends docker.io docker-cli docker-compose nginx python3-requests python3-yaml ldap-utils curl git ca-certificates openssl
+apt-get install -y --no-install-recommends docker.io docker-cli docker-compose nginx python3-cryptography python3-requests python3-yaml ldap-utils curl git ca-certificates openssl
 systemctl enable --now docker nginx
 umask 077
 install -d -m700 /root/lab/{src,auth,ldap}
@@ -85,6 +85,8 @@ chmod 600 .env
 docker compose -p auth config --quiet
 docker compose -p auth up -d
 ( set -a; source .env; set +a; python3 ../cube-sso/wait_ready.py )
+cd /root/lab/auth
+python3 ../cube-sso/bootstrap/pki.py signing
 cd ..
 ( set -a; source auth/.env; set +a; python3 cube-sso/bootstrap/brand.py )
 ```
@@ -101,13 +103,14 @@ cd ..
 
 本节只适用于全新目录，创建独立读取账号 `ldap-reader`、证书、提供方、应用与 Outpost。默认仅允许读取账号绑定。单独使用时，在 authentik 中调整 `ldap access` 表达式以限定允许绑定的组。接入门户时 Portal 会接管该表达式，按节点授权同步成员。已有目录应先核对同名对象，勿覆盖自定义规则。
 
-在 `/root/lab` 放入 `tls.crt`、`tls.key` 和 `ca.crt`。证书 SAN 覆盖管理 IP、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。签发 CA 需声明关键扩展 `basicConstraints=CA:TRUE` 和 `keyUsage=keyCertSign,cRLSign`，部署前运行 `openssl verify -x509_strict -CAfile ca.crt tls.crt`，避免 Python 严格校验拒绝连接。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
+在管理机首次执行下方 init 命令生成 20 年根 CA 和 10 年 TLS。已有完整四个文件时只校验，缺件则停止。单独加密备份 ca.key、ca.crt、tls.crt 和 tls.key。证书 SAN 覆盖管理 IP、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。签发 CA 需声明关键扩展 `basicConstraints=CA:TRUE` 和 `keyUsage=keyCertSign,cRLSign`，部署前运行 `openssl verify -x509_strict -CAfile ca.crt tls.crt`，避免 Python 严格校验拒绝连接。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
 
 ```bash
 set -euo pipefail
 umask 077
 cd /root/lab
 source ./site
+python3 /root/lab/cube-sso/bootstrap/pki.py init
 chmod 600 tls.key
 chmod 644 ca.crt
 install -m644 ca.crt /usr/local/share/ca-certificates/cube.crt
