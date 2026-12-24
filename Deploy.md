@@ -101,7 +101,7 @@ cd ..
 
 本节只适用于全新目录，创建独立读取账号 `ldap-reader`、证书、提供方、应用与 Outpost。默认仅允许读取账号绑定。单独使用时，在 authentik 中调整 `ldap access` 表达式以限定允许绑定的组。接入门户时 Portal 会接管该表达式，按节点授权同步成员。已有目录应先核对同名对象，勿覆盖自定义规则。
 
-在 `/root/lab` 放入 `tls.crt`、`tls.key` 和 `ca.crt`。证书 SAN 覆盖管理 IP、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
+在 `/root/lab` 放入 `tls.crt`、`tls.key` 和 `ca.crt`。证书 SAN 覆盖管理 IP、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。签发 CA 需声明关键扩展 `basicConstraints=CA:TRUE` 和 `keyUsage=keyCertSign,cRLSign`，部署前运行 `openssl verify -x509_strict -CAfile ca.crt tls.crt`，避免 Python 严格校验拒绝连接。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
 
 ```bash
 set -euo pipefail

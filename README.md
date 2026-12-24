@@ -52,3 +52,9 @@ python3 -m unittest test_config
 ### 首次启动检查
 
 在管理节点上加载由部署生成的认证环境变量后，执行 `python3 wait_ready.py`。脚本按 `AUTHENTIK_WEB__BASE_URL` 检查健康端点、默认登录跳转和登录页面。提供 `AUTHENTIK_BOOTSTRAP_TOKEN` 时还会确认初始管理员已启用。首次启动期间，数据库迁移和默认登录流程可能在不同时间完成。检查成功后再开放门户和配置应用。
+
+### 交给门户前的验收
+
+1. 安装 Cube 登录主题，等待身份服务重启并完成就绪检查。用浏览器登录一次，确认能进入 authentik 用户界面。
+2. 部署 LDAPS 时检查证书的 SAN 和签发 CA 的关键扩展。按 [部署指南](Deploy.md) 运行严格证书校验，再通过受信任的目录连接查询管理员。
+3. 需要应用授权和会话管理时，在同一台管理机继续安装 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md)。计算节点和业务应用可以随后按需接入。
