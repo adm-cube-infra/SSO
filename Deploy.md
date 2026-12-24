@@ -20,7 +20,7 @@ cd /root/lab
 cat >site <<'ENV'
 export M=192.0.2.10 LAN=192.0.2.0/24
 export IN=internal.example.org OUT=external.example.org SUFFIX=-demo
-export ID=id${SUFFIX}.${IN} PORTAL=portal${SUFFIX}.${IN}
+export MGMT=management${SUFFIX}.${IN} ID=id${SUFFIX}.${IN} PORTAL=portal${SUFFIX}.${IN}
 export BASE=/root/lab
 ENV
 # 先编辑 site，再加载
@@ -33,7 +33,7 @@ from pathlib import Path
 import os,yaml
 f = Path("src/SSO/config.yaml")
 cfg = yaml.safe_load(f.read_text())
-cfg["site"].update(management_ip=os.environ["M"], internal_domain=os.environ["IN"],
+cfg["site"].update(management_ip=os.environ.get("MGMT",os.environ["M"]), internal_domain=os.environ["IN"],
                    external_domain=os.environ["OUT"], host_suffix=os.environ["SUFFIX"])
 f.write_text(yaml.safe_dump(cfg,allow_unicode=True))
 PY
@@ -105,7 +105,7 @@ cd ..
 
 本节只适用于全新目录，创建独立读取账号 `CUBE_LDAP_READER`、证书、提供方、应用与 Outpost。默认仅允许读取账号绑定。单独使用时，在 authentik 中调整 `ldap access` 表达式以限定允许绑定的组。接入门户时 Portal 会接管该表达式，按节点授权同步成员。已有目录应先核对同名对象，勿覆盖自定义规则。
 
-在管理机首次执行下方 init 命令生成 20 年根 CA 和 10 年 TLS。已有完整四个文件时只校验，缺件则停止。单独加密备份 ca.key、ca.crt、tls.crt 和 tls.key。证书 SAN 覆盖管理 IP、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。签发 CA 需声明关键扩展 `basicConstraints=CA:TRUE` 和 `keyUsage=keyCertSign,cRLSign`，部署前运行 `openssl verify -x509_strict -CAfile ca.crt tls.crt`，避免 Python 严格校验拒绝连接。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
+在管理机首次执行下方 init 命令生成 20 年根 CA 和 10 年 TLS。已有完整四个文件时只校验，缺件则停止。单独加密备份 ca.key、ca.crt、tls.crt 和 tls.key。证书 SAN 覆盖管理 IP、管理内网域名 MGMT、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。签发 CA 需声明关键扩展 `basicConstraints=CA:TRUE` 和 `keyUsage=keyCertSign,cRLSign`，部署前运行 `openssl verify -x509_strict -CAfile ca.crt tls.crt`，避免 Python 严格校验拒绝连接。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
 
 ```bash
 set -euo pipefail

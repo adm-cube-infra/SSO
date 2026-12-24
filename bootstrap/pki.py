@@ -82,6 +82,13 @@ def issue(name, years, issuer=None, ca=False, sans=None, key=None):
     ]
 
 
+def management_host(host):
+    # ID and the private machine endpoint share the configured site suffix.
+    if not host.startswith(("id.", "id-")):
+        raise ValueError("expected the configured id hostname")
+    return "management" + host.removeprefix("id")
+
+
 def leaf(host, ip, authority):
     return issue(
         host,
@@ -89,6 +96,7 @@ def leaf(host, ip, authority):
         authority,
         sans=[
             x509.DNSName(host),
+            x509.DNSName(management_host(host)),
             x509.IPAddress(ipaddress.ip_address(ip)),
             x509.IPAddress(ipaddress.ip_address("127.0.0.1")),
         ],
@@ -151,6 +159,7 @@ def initialize():
         unpack([cert.read_text(), key.read_text()])
     for option, value in [
         ("-verify_hostname", os.environ["ID"]),
+        ("-verify_hostname", management_host(os.environ["ID"])),
         ("-verify_ip", os.environ["M"]),
         ("-verify_ip", "127.0.0.1"),
     ]:
