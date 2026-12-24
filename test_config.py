@@ -40,6 +40,18 @@ class ConfigTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode == 0, success, result.stderr)
 
+    def test_service_name(self):
+        self.data["ldap"]["reader"] = "CUBE_DIRECTORY_2"
+        self.render()
+        for f in ['bootstrap/directory.py']:
+            self.assertIn("CUBE_DIRECTORY_2", (self.target / f).read_text())
+
+    def test_reject_invalid_service_names(self):
+        for name in ("CUBE_Lower", "CUBE@LDAP", "CUBE_", "CUBE_WEB_LOGOUT", "CUBE__X"):
+            with self.subTest(name=name):
+                self.data["ldap"]["reader"] = name
+                self.render(False)
+
     def test_authentication_host(self):
         self.data["site"]["host_suffix"] = "-val9"
         self.render()
@@ -59,7 +71,7 @@ class ConfigTest(unittest.TestCase):
             self.assertNotIn("cube-portal", code)
             self.assertNotIn("cube-compute", code)
         self.assertNotIn("import engine", code)
-        self.assertIn("ldap-reader", code)
+        self.assertIn("CUBE_LDAP_READER", code)
         self.assertNotIn("ak_is_group_member", code)
 
     def test_invalid(self):

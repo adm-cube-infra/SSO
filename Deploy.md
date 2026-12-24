@@ -2,6 +2,8 @@
 
 SSO 可独立运行，只需要本仓库。第一、二节提供 authentik、原生管理后台和 OIDC。第三节单独启用 LDAPS。计划部署 Cube 管理平台时，请在同一台 M 上完成三节并保留工作目录，然后进入 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md)。
 
+首装时确认 `ldap.reader` 与 SSO、Portal、Compute 三端一致，默认为 `CUBE_LDAP_READER`。自定义名称用 `CUBE_` 开头，后接大写英文字母或数字，允许用单个下划线分段，总长不超过 31。其余三个内置服务账号名称不可复用。旧环境的账号、策略和节点绑定不会随配置文件自动迁移。
+
 ## 1. 管理机与域名
 
 在管理节点 M 上以 root 使用 Bash。以下是一套从空白 Debian 13 amd64 开始的参考配置。示例保留端口、路径、LDAP 基准 DN 和服务名，替换地址及域名。所有代码块按顺序在同一终端执行，断线后重新加载 `/root/lab/site`。文件和容器名与应用代码有关，首装完成后不要再次生成密钥或重建数据库。
@@ -101,7 +103,7 @@ cd ..
 
 ## 3. 独立启用 LDAPS
 
-本节只适用于全新目录，创建独立读取账号 `ldap-reader`、证书、提供方、应用与 Outpost。默认仅允许读取账号绑定。单独使用时，在 authentik 中调整 `ldap access` 表达式以限定允许绑定的组。接入门户时 Portal 会接管该表达式，按节点授权同步成员。已有目录应先核对同名对象，勿覆盖自定义规则。
+本节只适用于全新目录，创建独立读取账号 `CUBE_LDAP_READER`、证书、提供方、应用与 Outpost。默认仅允许读取账号绑定。单独使用时，在 authentik 中调整 `ldap access` 表达式以限定允许绑定的组。接入门户时 Portal 会接管该表达式，按节点授权同步成员。已有目录应先核对同名对象，勿覆盖自定义规则。
 
 在管理机首次执行下方 init 命令生成 20 年根 CA 和 10 年 TLS。已有完整四个文件时只校验，缺件则停止。单独加密备份 ca.key、ca.crt、tls.crt 和 tls.key。证书 SAN 覆盖管理 IP、ID 域名及后续接收端使用的 127.0.0.1。`ca.crt` 仅含签发 CA 公钥证书。签发 CA 需声明关键扩展 `basicConstraints=CA:TRUE` 和 `keyUsage=keyCertSign,cRLSign`，部署前运行 `openssl verify -x509_strict -CAfile ca.crt tls.crt`，避免 Python 严格校验拒绝连接。管理 IP 的 HTTPS 入口仅放行本机和实际 LDAP 容器网段。对外只给受信任客户端开放 LDAPS 636。
 
@@ -158,7 +160,13 @@ for i in {1..60};do
   sleep 2
 done
 timeout 5 openssl s_client -connect "$M:636" -verify_ip "$M" -verify_return_error </dev/null
-ldapsearch -LLL -x -H "ldaps://$ID:636" -D 'cn=ldap-reader,ou=users,dc=cube,dc=test' -y reader.secret -b 'dc=cube,dc=test' '(cn=akadmin)' cn | grep -i '^cn: akadmin'
+ldapsearch -LLL -x -H "ldaps://$ID:636" -D 'cn=CUBE_LDAP_READER,ou=users,dc=cube,dc=test' -y reader.secret -b 'dc=cube,dc=test' '(cn=akadmin)' cn | grep -i '^cn: akadmin'
 ```
 
 若启动失败，检查 `docker compose -p ldap -f ldap/compose.yaml logs --tail=80`、管理 IP 的 HTTPS 证书和 Docker 网段。网络重建后同步更新 internal.conf。不要重复执行初始化。备份 auth 的 PostgreSQL database 卷、data 目录、启动凭据和证书。升级先备份，保留同一 Compose 项目名。已完成的身份服务可以直接运行，也可以继续 [Portal 部署](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md)。
+
+## 运行身份
+
+初始化阶段使用 authentik 自带的 akadmin 和引导令牌。完成后，LDAP 使用 CUBE_LDAP_READER，Portal 读取目录使用 CUBE_STATUS_READER，组同步使用 CUBE_POSIX_ROLES，统一退出使用 CUBE_WEB_LOGOUT。后三个账号由 Portal 接入时创建。保留 authentik 自管的 outpost 身份。人员账号不承担运行凭据的职责。
+
+若安装 Portal，先给另一名人员授予 IAM 超级管理员并在独立浏览器核对权限，再考虑停用引导账号。统一退出服务需要与 Portal 同版的 slo/server.py，以识别各实例的新密钥版本。安装后在门户的证书管理中轮换，勿单独重置一端的令牌。仅部署 SSO 时请自行管理 LDAP 绑定账号和各客户端。

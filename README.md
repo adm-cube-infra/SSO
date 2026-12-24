@@ -1,5 +1,7 @@
 # Cube SSO
 
+Cube 使用独立服务账号完成目录查询、授权投影和统一退出。安装 Portal 后，可从门户轮换这些凭据。 详见[部署和维护指南](Deploy.md)。
+
 [部署指南](Deploy.md) · SSO 可以独立提供认证与 LDAP。
 
 ## Cube 版本说明

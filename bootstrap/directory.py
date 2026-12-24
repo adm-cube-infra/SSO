@@ -28,7 +28,7 @@ def build():
     a = [
         entry(
             "core.user",
-            dict(username="ldap-reader"),
+            dict(username="CUBE_LDAP_READER"),
             dict(
                 name="LDAP Search",
                 type="service_account",
@@ -74,7 +74,7 @@ def build():
         entry(
             "policies_expression.expressionpolicy",
             dict(name="ldap access"),
-            dict(expression='return request.user.username == "ldap-reader"'),
+            dict(expression='return request.user.username == "CUBE_LDAP_READER"'),
         ),
     ]
     apply("apps", a)

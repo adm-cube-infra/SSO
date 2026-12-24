@@ -115,7 +115,7 @@ def instance_token(auth):
         if len(key)<32:
             return False
         snapshot=json.loads(Path("/var/lib/cube-check/grants.json").read_bytes())
-        return any(hmac.compare_digest(auth.encode(),("Bearer "+hmac.new(key,(app["instance"]+":slo").encode(),hashlib.sha256).hexdigest()).encode()) for app in snapshot.get("instances",[]) if app["phase"]=="active")
+        return any(hmac.compare_digest(auth.encode(),("Bearer "+hmac.new(key,(app.get("keyRef",app["instance"])+":slo").encode(),hashlib.sha256).hexdigest()).encode()) for app in snapshot.get("instances",[]) if app["phase"]=="active")
     except (ValueError,OSError,KeyError):
         return False
 

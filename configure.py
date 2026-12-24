@@ -158,6 +158,14 @@ def generate(cfg):
                 edit(f, pairs)
     a = cfg["authentik"]
     ldap = cfg["ldap"]
+    reader = ldap["reader"]
+    check(
+        isinstance(reader, str) and len(reader) <= 31
+        and re.fullmatch(r"CUBE_[A-Z0-9]+(?:_[A-Z0-9]+)*", reader)
+        and reader not in {"CUBE_STATUS_READER", "CUBE_POSIX_ROLES", "CUBE_WEB_LOGOUT"},
+        "invalid Cube LDAP service name",
+    )
+    edit("bootstrap/directory.py", {"CUBE_LDAP_READER": reader})
     slo = cfg["slo"]
     mapping = {
         "https://id" + suffix + "." + d: "https://portal" + suffix + "." + d + "/"

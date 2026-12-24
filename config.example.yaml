@@ -20,6 +20,7 @@ authentik:
   overleaf_client: overleaf
   usage_client: usage
 ldap:
+  reader: CUBE_LDAP_READER
   image: ""
   port: 636
   listen_ip: ""  # 默认 management_ip
