@@ -6,6 +6,8 @@ SSO 可独立运行，只需要本仓库。第一、二节提供 authentik、原
 
 ## 1. 管理机与域名
 
+提前添加内网管理名和 ID 名的 A 记录，每个名称指向管理机同一个内网 IPv4。下方示例对应 management-demo.internal.example.org 和 id-demo.internal.example.org。开发时可在 hosts 中配置。下方脚本使用已解析的管理名生成监听配置。只安装 SSO 且没有管理名解析时，将 site.management_ip 填为实际 IPv4 即可，脚本中相应使用 os.environ["M"]。内部证书包含管理名，无需为此添加公网解析。
+
 在管理节点 M 上以 root 使用 Bash。以下是一套从空白 Debian 13 amd64 开始的参考配置。示例保留端口、路径、LDAP 基准 DN 和服务名，替换地址及域名。所有代码块按顺序在同一终端执行，断线后重新加载 `/root/lab/site`。文件和容器名与应用代码有关，首装完成后不要再次生成密钥或重建数据库。
 
 ```bash
