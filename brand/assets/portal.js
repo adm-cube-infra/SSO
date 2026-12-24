@@ -27,7 +27,7 @@
     await customElements.whenDefined("ak-library-impl");
     await lib.updateComplete;
     if (!lib.isConnected || !isLibrary() || !Array.isArray(lib.apps)) return;
-    if (lib.apps.some((app) => app.slug === "cube-sessions" && app.launchUrl)) {
+    if (lib.apps.some((app) => app.slug === "portal" && app.launchUrl)) {
       location.replace(home);
       return;
     }

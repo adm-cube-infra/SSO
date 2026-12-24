@@ -86,7 +86,12 @@ docker compose -p auth config --quiet
 docker compose -p auth up -d
 ( set -a; source .env; set +a; python3 ../cube-sso/wait_ready.py )
 cd ..
+( set -a; source auth/.env; set +a; python3 cube-sso/bootstrap/brand.py )
 ```
+
+登录页应显示 Cube ID 标识和跟随系统、浅色、深色按钮。独立 SSO 也执行这一步。脚本更新默认品牌和流程标题，首次将原字段保存在 /root/lab/brand-before.json。已有自定义模板的站点请先备份 auth/custom-templates 和 nginx 配置。模板变化时会短暂重启 server。
+
+已有部署补装时更新源码并按第一节使用原配置重新渲染，保留原凭据。从 /root/lab 加载 `source ./site`，再执行上面最后一行。参考部署的内外网 ID 站点都会加载 /etc/nginx/cube-brand.inc。自定义反代需在对应 ID 站点包含该文件，确认 /static/cube/appearance.js 返回 JavaScript。
 
 检查 `https://id<后缀>.<内网域名>/if/admin/`。首个用户名为 `akadmin`，密码在 `auth/.env` 的 `AUTHENTIK_BOOTSTRAP_PASSWORD`。若健康探针已通过但默认登录仍为 404，等待 worker 完成默认流程初始化。超时检查 `docker compose -p auth -f auth/compose.yaml logs --tail=100 worker server`。
 
