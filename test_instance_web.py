@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from uuid import uuid4
@@ -7,6 +8,14 @@ from bootstrap.web_listeners import update, INCLUDE
 
 
 class Web(unittest.TestCase):
+    def test_machine_routes_are_lan_only(self):
+        include = (Path(__file__).parent/"bootstrap"/"web.inc").read_text()
+        rule = re.search(r'if \(\$cube_extra_path ~\* "([^"]+)"\) \{ return 404;', include)[1]
+        for route in ("join", "cube-toolkit", "cube-node", "cube-module", "edge-end", "internal"):
+            for suffix in ("", "/", "/register"):
+                self.assertRegex("/"+route+suffix, rule)
+        self.assertNotRegex("/cube-sessions/api/modules", rule)
+
     def test_only_requested_server(self):
         def site(host):
             return 'server {\n listen 192.0.2.1:443 ssl;\n server_name '+host+';\n}\n'

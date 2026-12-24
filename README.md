@@ -1,5 +1,7 @@
 # Cube SSO
 
+[使用 Cube Toolkit 部署](https://github.com/adm-cube-infra/Toolkit/blob/main/Management.md) · [门户接入与移除](https://github.com/adm-cube-infra/Docs/blob/main/deployment/toolkit.md)
+
 Cube 使用独立服务账号完成目录查询、授权投影和统一退出。安装 Portal 后，可从门户轮换这些凭据。 详见[部署和维护指南](Deploy.md)。
 
 [部署指南](Deploy.md) · SSO 可以独立提供认证与 LDAP。
