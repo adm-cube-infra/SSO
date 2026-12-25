@@ -10,7 +10,8 @@ ExecStart=/usr/bin/python3 -I /usr/local/lib/cube-slo.py
 Restart=always
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/cube-check
+StateDirectory=cube-check
+StateDirectoryMode=0755
 ProtectHome=yes
 PrivateTmp=yes
 [Install]
