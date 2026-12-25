@@ -180,7 +180,7 @@ ldapsearch -LLL -x -H "ldaps://$ID:636" -D 'cn=CUBE_LDAP_READER,ou=users,dc=cube
 
 ## 实例身份与升级
 
-独立 SSO 可在首次运行 configure.py 前填写 `instances.sso`。只接受完整 UUID，留空在第一次初始化时生成。渲染结果 cube-sso/instance.json 保存期望值，运行时的真实 UUID 与安装密钥在 auth/cube-instance.json。文件只允许 root 读取，单独加密备份。数据库 cube_sso_identity 只保存 UUID 和校验值。Portal 首装时读取同一个身份。
+独立 SSO 可在首次运行 configure.py 前填写 `instances.sso`。只接受完整 UUID，留空在首次渲染时生成。渲染结果 cube-sso/instance.json 保存期望值，运行时的真实 UUID 与安装密钥在 auth/cube-instance.json。文件只允许 root 读取，单独加密备份。数据库 cube_sso_identity 只保存 UUID 和校验值。Portal 首装时读取同一个身份。
 
 全新安装已包含初始化步骤。旧版升级时先备份数据库，核对 Compose 项目和数据卷，按第一节重新渲染并更新 cube-sso。下面第一条命令仅用于首次登记这套已核实的旧库。日常升级和恢复只执行第二条。
 
@@ -203,3 +203,5 @@ cd /root/lab
 source ./site
 python3 cube-sso/bootstrap/web_listeners.py "$M" --id "$ID"
 ```
+
+认证容器按 `cube-sso-<SSO UUID>-<组件>` 命名，四个组件为 `postgresql`、`server`、`worker` 和 `ldap`。重新渲染已有站点时须在 `instances.sso` 填入原 UUID。保留原 Compose 项目名 `auth` 和 `ldap`。

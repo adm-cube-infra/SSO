@@ -1,7 +1,7 @@
 """Render a private, self-contained deployment tree without editing the checkout."""
 
 import argparse
-from uuid import UUID
+from uuid import UUID, uuid4
 import ipaddress
 import json
 import os
@@ -115,6 +115,7 @@ def generate(cfg):
             check(str(uid) == value.lower() and uid.int not in (0, 2**128-1)
                   and str(uid) not in requested.values(), "instances." + name)
         requested[name] = value.lower()
+    requested["sso"] = requested["sso"] or str(uuid4())
     write("instance.json", json.dumps(requested))
     site = cfg["site"]
     # The first render needs an address for local listeners and source ACLs.
@@ -230,6 +231,8 @@ def generate(cfg):
         if filename:
             values[k] = secret(filename)
     envfile(".env", values)
+    for role, service in auth["services"].items():
+        service["container_name"] = f"cube-sso-{requested['sso']}-{role}"
     write("auth.yml", yaml.safe_dump(auth, sort_keys=False))
     outpost = read(OUT / "ldap.yml")
     svc = outpost["services"]["ldap"]
@@ -243,6 +246,7 @@ def generate(cfg):
     if ca != "../ca.crt":
         path(ca)
     svc["volumes"] = [ca + ":/cube.crt:ro"]
+    outpost["services"]["ldap"]["container_name"] = f"cube-sso-{requested['sso']}-ldap"
     write("ldap.yml", yaml.safe_dump(outpost, sort_keys=False))
     envfile(
         "ldap.env",

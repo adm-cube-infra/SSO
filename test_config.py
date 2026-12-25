@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -59,10 +60,24 @@ class ConfigTest(unittest.TestCase):
         self.assertIn("AUTHENTIK_WEB__BASE_URL", text)
         self.assertIn("https://id-val9.campus.example.net", text)
 
+    def test_supplied_sso_uuid(self):
+        uid = "814bed52-6e02-450f-836b-17d55a8e22e1"
+        self.data["instances"]["sso"] = uid
+        self.render()
+        for name in ("auth", "ldap"):
+            services = yaml.safe_load((self.target / (name + ".yml")).read_text())["services"]
+            for role, service in services.items():
+                self.assertEqual(service["container_name"], f"cube-sso-{uid}-{role}")
+
     def test_directory_standalone(self):
         self.render()
         tree = self.target
         auth = yaml.safe_load((tree / "auth.yml").read_text())["services"]
+        uid = json.loads((tree / "instance.json").read_text())["sso"]
+        self.assertTrue(uid)
+        ldap = yaml.safe_load((tree / "ldap.yml").read_text())["services"]
+        for role, service in {**auth, **ldap}.items():
+            self.assertEqual(service["container_name"], f"cube-sso-{uid}-{role}")
         self.assertEqual(set(auth), {"postgresql", "server", "worker"})
         for service in ("server", "worker"):
             self.assertIn("./blueprints:/blueprints/cube", auth[service]["volumes"])

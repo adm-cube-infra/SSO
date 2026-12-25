@@ -129,7 +129,7 @@ def authentik(ids, updates=None):
     import base64
 
     p = subprocess.run(
-        ["docker", "exec", "-i", "auth-server-1", "python", "-c", ADAPTER],
+        ["docker", "compose", "-p", "auth", "exec", "-T", "server", "python", "-c", ADAPTER],
         input=json.dumps([{i: NAMES[i] for i in ids}, updates or {}]),
         text=True,
         capture_output=True,
