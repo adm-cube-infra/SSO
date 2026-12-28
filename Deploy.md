@@ -1,5 +1,7 @@
 # Cube SSO 首次部署
 
+本页用于手动部署。使用统一工具时，请按[Cube Toolkit 指南](https://github.com/adm-cube-infra/Toolkit/blob/main/docs/management.md)操作。仅安装 SSO 时按本页执行。
+
 SSO 可独立运行，只需要本仓库。第一、二节提供 authentik、原生管理后台和 OIDC。第三节单独启用 LDAPS。计划部署 Cube 管理平台时，请在同一台 M 上完成三节并保留工作目录，然后进入 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md)。
 
 首装时确认 `ldap.reader` 与 SSO、Portal、Compute 三端一致，默认为 `CUBE_LDAP_READER`。自定义名称用 `CUBE_` 开头，后接大写英文字母或数字，允许用单个下划线分段，总长不超过 31。其余三个内置服务账号名称不可复用。旧环境的账号、策略和节点绑定不会随配置文件自动迁移。
