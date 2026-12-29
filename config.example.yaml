@@ -9,6 +9,8 @@ site:
   external_domain: external.example.org
   host_suffix: "-test"
 authentik:
+  # 只装 SSO 时设为 false，保留 authentik 应用中心。
+  portal_home: true
   # 空镜像字段沿用 Compose 固定版本。
   image: ""
   postgres_image: ""

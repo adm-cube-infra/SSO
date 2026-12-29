@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,43 @@ class ConfigTest(unittest.TestCase):
         text = (self.target / ".env").read_text()
         self.assertIn("AUTHENTIK_WEB__BASE_URL", text)
         self.assertIn("https://id-val9.campus.example.net", text)
+
+    @unittest.skipUnless(shutil.which("node"), "browser routing requires Node.js")
+    def test_home_routes(self):
+        # An existing config predating portal_home must also redirect.
+        del self.data["authentik"]["portal_home"]
+        self.data["site"]["host_suffix"] = "-lab"
+        self.render()
+        self.check_routes(True)
+
+    @unittest.skipUnless(shutil.which("node"), "browser routing requires Node.js")
+    def test_standalone_home(self):
+        self.data["authentik"]["portal_home"] = False
+        self.render()
+        self.check_routes(False)
+
+    def check_routes(self, enabled):
+        script = self.target / "brand/assets/portal.js"
+        subprocess.run(["node", "-e", """
+const vm = require("node:vm"), assert = require("node:assert/strict");
+const script = require("node:fs").readFileSync(process.argv[1], "utf8");
+for (const domain of ["campus", "outside", "unknown"]) {
+  for (const path of ["/if/user", "/if/user/", "/if/user/library", "/if/user/library/",
+                      "/if/user/settings", "/if/admin/", "/application/o/authorize/",
+                      "/if/flow/default-password-change/", "/if/user/library/detail"]) {
+    const redirects = [];
+    const origin = "https://id-lab." + domain + ".example.net";
+    vm.runInNewContext(script, {
+      document: {querySelector: () => ({})},
+      customElements: {whenDefined: () => new Promise(() => {})},
+      location: {origin, pathname: path, replace: url => redirects.push(url)}
+    });
+    const redirect = process.argv[2] === "True" && domain !== "unknown" &&
+      ["/if/user", "/if/user/", "/if/user/library", "/if/user/library/"].includes(path);
+    assert.deepEqual(redirects, redirect ? [origin.replace("://id-", "://portal-") + "/"] : []);
+  }
+}
+""", str(script), str(enabled)], check=True)
 
     def test_supplied_sso_uuid(self):
         uid = "814bed52-6e02-450f-836b-17d55a8e22e1"

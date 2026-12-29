@@ -198,8 +198,8 @@ def generate(cfg):
         "brand/assets/portal.js",
         {
             'const home = location.origin.replace("://id-", "://portal-") + "/";': "const home = "
-            + json.dumps(mapping)
-            + "[location.origin];\n  if (!home) return;"
+            + json.dumps(mapping if a["portal_home"] else {})
+            + "[location.origin];"
         },
     )
     edit(
@@ -290,6 +290,8 @@ def main():
     try:
         cfg = read(args.config)
         cfg.setdefault("instances", {'sso': ''})
+        if isinstance(cfg.get("authentik"), dict):
+            cfg["authentik"].setdefault("portal_home", True)
         shape(cfg, read(ROOT / "config.example.yaml"))
         with tempfile.TemporaryDirectory(
             dir=None if args.check else target.parent

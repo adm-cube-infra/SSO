@@ -43,6 +43,8 @@ editor src/SSO/config.yaml
 python3 src/SSO/configure.py --config "$BASE/src/SSO/config.yaml" --output "$BASE/cube-sso"
 ```
 
+只安装 SSO 时，在渲染前设置 `authentik.portal_home: false`，登录后保留原生应用中心。接入门户后改为 `true`，重新渲染并更新品牌资源。默认直接从认证域名登录时进入同一网络的门户，应用发起的认证仍按原回调返回。
+
 参考流程保留默认端口、数据库名和路径，站点参数在 `site` 中统一设置。只用内网时外网域名填写不同的占位值即可，正式站点允许 `SUFFIX=''`。初始化凭据路径留空时在 M 上生成。让主机和客户端能解析 ID 域名，把域名证书完整链和私钥分别放到 `/root/lab/web.crt`、`web.key`。浏览器和主机须信任签发 CA。后续安装门户时同一证书还需覆盖对应域名。
 
 ## 2. 启动身份服务

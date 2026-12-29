@@ -292,14 +292,6 @@ body:has(ak-interface-user, ak-flow-executor) {
   :host(ak-library-impl) .card-header-aspect-wrapper {
     aspect-ratio: auto !important;
   }
-  :host(ak-library-impl:not([data-cube-ready])) {
-    animation: cube-reveal 0s 1.25s backwards;
-  }
-  @keyframes cube-reveal {
-    from {
-      opacity: 0;
-    }
-  }
   cube-appearance {
     display: inline-flex;
     align-items: center;
