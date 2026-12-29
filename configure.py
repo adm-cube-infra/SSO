@@ -169,6 +169,9 @@ def generate(cfg):
                     "variables.env",
                 ),
             )
+    from bootstrap.web_listeners import listeners
+    for name, text in listeners(OUT / "bootstrap").items():
+        write("bootstrap/" + name, text)
     for f in OUT.rglob("*"):
         check(not f.is_symlink(), str(f))
         if f.is_file() and "vendor" not in f.parts:

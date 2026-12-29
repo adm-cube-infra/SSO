@@ -1,5 +1,7 @@
 """Upgrade known Cube virtual hosts without copying any internal server onto wildcard 443."""
 import argparse
+import errno
+import socket
 from ipaddress import IPv4Address
 from pathlib import Path
 import re
@@ -8,6 +10,42 @@ import subprocess
 import tempfile
 
 INCLUDE = "include /etc/nginx/cube-web.inc;"
+
+
+def ipv6_available():
+    """Probe the deployment host. An address can be acquired after nginx starts."""
+    flag = Path("/proc/sys/net/ipv6/conf/all/disable_ipv6")
+    if not socket.has_ipv6 or (flag.exists() and flag.read_text().strip() == "1"):
+        return False
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+            probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            probe.bind(("::", 0))
+    except OSError as exc:
+        if exc.errno in (errno.EAFNOSUPPORT, errno.EPROTONOSUPPORT, errno.EADDRNOTAVAIL):
+            return False
+        raise
+    return True
+
+
+def listeners(folder):
+    """Keep the wildcard browser include and its rejecting default in sync."""
+    dual = ipv6_available()
+    result = {}
+    for name in ("web.inc", "web-default.conf"):
+        text = (folder/name).read_text()
+        marker = "listen 0.0.0.0:443 ssl"
+        if text.count(marker) != 1:
+            raise ValueError("missing browser listener in " + name)
+        output = []
+        for line in text.splitlines():
+            if line.strip().startswith("listen [::]:443 ssl"):
+                continue
+            output.append(line)
+            if dual and marker in line:
+                output.append(line.replace("0.0.0.0", "[::]"))
+        result[name] = "\n".join(output) + "\n"
+    return result
 
 
 def update(text, names, address):
@@ -42,8 +80,9 @@ def main():
     nginx = Path("/etc/nginx")
     conf = nginx/"conf.d"
     base = Path(__file__).parent
-    edits = {nginx/"cube-web.inc":(base/"web.inc").read_text(),
-             conf/"00-cube-web.conf":(base/"web-default.conf").read_text()}
+    pair = listeners(base)
+    edits = {nginx/"cube-web.inc":pair["web.inc"],
+             conf/"00-cube-web.conf":pair["web-default.conf"]}
     def include(path, name, template=False):
         edits[path] = update(path.read_text(), {name}, "@M@" if template else str(args.address))
     if args.id:

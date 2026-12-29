@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from uuid import uuid4
 from bootstrap.instance import identify
-from bootstrap.web_listeners import update, INCLUDE
+from unittest.mock import patch
+from bootstrap.web_listeners import update, INCLUDE, listeners
 
 
 class Web(unittest.TestCase):
@@ -15,6 +16,23 @@ class Web(unittest.TestCase):
             for suffix in ("", "/", "/register"):
                 self.assertRegex("/"+route+suffix, rule)
         self.assertNotRegex("/cube-sessions/api/modules", rule)
+
+    def test_listeners_are_paired_and_ipv4_fallback_removes_old_ipv6(self):
+        source = Path(__file__).parent / "bootstrap"
+        with tempfile.TemporaryDirectory() as tmp, patch("bootstrap.web_listeners.ipv6_available") as dual:
+            dual.return_value = True
+            rendered = listeners(source)
+            self.assertEqual(rendered["web.inc"].count("listen [::]:443 ssl;"), 1)
+            self.assertEqual(rendered["web-default.conf"].count("listen [::]:443 ssl default_server;"), 1)
+            self.assertIn("ssl_reject_handshake on;", rendered["web-default.conf"])
+            for name, text in rendered.items():
+                (Path(tmp)/name).write_text(text)
+            self.assertEqual(rendered, listeners(Path(tmp)))
+            dual.return_value = False
+            self.assertEqual(listeners(source), listeners(Path(tmp)))
+            for text in listeners(source).values():
+                self.assertIn("0.0.0.0:443 ssl", text)
+                self.assertNotIn("[::]", text)
 
     def test_only_requested_server(self):
         def site(host):
