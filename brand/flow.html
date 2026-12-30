@@ -1,8 +1,32 @@
 {% extends "if/flow.html" %}
-{% block head %}
+{% load i18n %}
+{% block head_before %}
+{% if safe_mode %}
 {{ block.super }}
+{% else %}
+{# Keep the upstream metadata and compatibility scripts. Prefetch our artwork. #}
+{% with flow_background_url="/static/cube/lines.svg" %}
+{% if request.COOKIES.authentik_language and not request.user.is_authenticated and not request.GET.locale %}
+{# The brand overrides the language cookie. Use Django's validated selection. #}
+{% language request.LANGUAGE_CODE %}{{ block.super }}{% endlanguage %}
+{% else %}
+{{ block.super }}
+{% endif %}
+{% endwith %}
+{% endif %}
+{% endblock %}
+{% block head %}
+<script src="/static/cube/clock.js"></script>
+{% if safe_mode %}
+{{ block.super }}
+{% else %}
+{% with flow_background_url="/static/cube/lines.svg" %}{{ block.super }}{% endwith %}
+{% endif %}
 {% if not safe_mode %}
 <script defer src="/static/cube/appearance.js"></script>
+{% if request.path == "/if/flow/default-password-change/" %}
+<script defer src="/static/cube/session.js"></script>
+{% endif %}
 {% endif %}
 {% endblock %}
 {% block body %}

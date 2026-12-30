@@ -1,6 +1,10 @@
 /* Cube ID · authentik injects this stylesheet into each native shadow root. */
 :root {
   --cube-canvas: #f4f7f6;
+  --cube-flow-background:
+    radial-gradient(ellipse at 12% 0%, var(--cube-active), transparent 56%),
+    radial-gradient(ellipse at 100% 100%, var(--cube-active), transparent 54%),
+    var(--cube-canvas);
   --cube-card: #fff;
   --cube-ink: #172921;
   --cube-muted: #54685e;
@@ -177,14 +181,7 @@ body:has(ak-interface-user, ak-flow-executor) {
   }
   /* Authentication, consent, password, and sign-out all use the native flow executor. */
   :host(ak-flow-executor) .pf-c-login {
-    background:
-      radial-gradient(ellipse at 12% 0%, var(--cube-active), transparent 56%),
-      radial-gradient(
-        ellipse at 100% 100%,
-        var(--cube-active),
-        transparent 54%
-      ),
-      var(--cube-canvas) !important;
+    background: var(--cube-flow-background) !important;
     font-family: var(--cube-font);
     color: var(--cube-ink);
     padding-inline: 16px;
@@ -327,8 +324,9 @@ body:has(ak-interface-user, ak-flow-executor) {
     z-index: 5;
   }
   :host(ak-locale-select) {
-    width: 146px !important;
-    max-width: 42vw;
+    width: 164px !important;
+    max-width: min(42vw, calc(100vw - 199px));
+    --ak-c-locale-select--Opacity: 1 !important;
     box-shadow: none !important;
     filter: none !important;
   }
@@ -407,7 +405,21 @@ body:has(ak-interface-user, ak-flow-executor) {
   :host(ak-locale-select) select {
     min-width: 0 !important;
     width: 100% !important;
-    padding-inline: 14px 30px !important;
+    padding-inline: 38px 16px !important;
+    opacity: 1 !important;
+    text-overflow: ellipsis;
+  }
+  :host(ak-locale-select) label {
+    color: var(--cube-muted) !important;
+    inset-inline-start: 10px !important;
+    padding-inline-start: 0 !important;
+    pointer-events: none;
+  }
+  :host(ak-locale-select)::after {
+    display: none;
+  }
+  :host(ak-flow-executor[slug="default-password-change"]) ak-flow-inspector-button {
+    display: none !important;
   }
   :host(ak-flow-executor) .pf-c-login__main > :not(.pf-c-brand) {
     padding-bottom: 0 !important;
@@ -419,6 +431,20 @@ body:has(ak-interface-user, ak-flow-executor) {
     :host(ak-locale-select) {
       left: 14px !important;
     }
+  }
+  :host(ak-user-settings-flow-executor) .pf-c-card__title,
+  :host(ak-user-settings-password) .pf-c-card__title,
+  :host(ak-user-settings) #page-sources .pf-c-card__title {
+    display: none;
+  }
+  :host(ak-user-settings-flow-executor) .pf-c-card__body,
+  :host(ak-user-settings-password) .pf-c-card__body {
+    padding-top: 24px;
+  }
+  /* Keep one date per cell. Native elapsed times use the browser locale. */
+  :host(ak-timestamp) time:has([part="datetime"]) :is([part="elapsed"], br),
+  .pf-c-pagination ak-timestamp {
+    display: none;
   }
   :host(ak-user-settings) ak-tabs {
     min-width: 0;
@@ -494,4 +520,13 @@ body:has(ak-interface-user, ak-flow-executor) {
   background: var(--cube-canvas);
   font-family: var(--cube-font);
   color: var(--cube-ink);
+}
+
+/* The document paints before the flow executor attaches its shadow root. */
+:root:has(ak-flow-executor) {
+  --ak-global--background-image: none !important;
+}
+body:has(ak-flow-executor) {
+  background: var(--cube-flow-background) !important;
+  min-height: 100dvh;
 }

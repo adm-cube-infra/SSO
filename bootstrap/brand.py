@@ -7,14 +7,29 @@ import time
 from pathlib import Path
 
 from identity import H, json, requests, rows
+from login import configure_login
 
 BRAND = Path(__file__).resolve().parents[1] / "brand"
 INCLUDE = Path("/etc/nginx/cube-brand.inc")
 TITLES = {
     "default-authentication-flow": "登录 Cube ID",
     "default-password-change": "修改密码",
+    "default-authenticator-static-setup": "生成一次性恢复码",
+    "default-authenticator-totp-setup": "设置动态验证码",
+    "default-authenticator-webauthn-setup": "注册通行密钥",
     "default-invalidation-flow": "正在退出 Cube ID",
     "default-user-settings-flow": "账号设置",
+}
+
+
+# Native prompt labels are stored as plain strings, outside the translation catalog.
+PROMPTS = {
+    "default-user-settings-field-username": ("Username", "用户名"),
+    "default-user-settings-field-name": ("Name", "姓名"),
+    "default-user-settings-field-email": ("Email", "邮箱"),
+    "default-user-settings-field-locale": ("Locale", "语言"),
+    "default-password-change-field-password": ("Password", "新密码"),
+    "default-password-change-field-password-repeat": ("Password (repeat)", "确认新密码"),
 }
 
 
@@ -69,11 +84,18 @@ def main():
     flows = {f["slug"]: f for f in rows("flows/instances")}
     if "default-authentication-flow" not in flows:
         raise SystemExit("等待默认登录流程初始化后重试")
+    configure_login(flows["default-authentication-flow"])
+    attributes = dict(brand["attributes"] or {})
+    settings = dict(attributes.get("settings") or {})
+    if not settings.get("locale"):
+        settings["locale"] = "zh-hans"
+    attributes["settings"] = settings
     updates = {
         "core/brands/" + brand["brand_uuid"] + "/": (
             brand,
             dict(
                 branding_title="Cube ID",
+                attributes=attributes,
                 branding_logo="/static/cube/logo-%(theme)s.svg",
                 branding_favicon="/static/cube/cube.svg",
                 branding_custom_css=(BRAND / "brand.css").read_text().strip(),
@@ -83,6 +105,17 @@ def main():
     for slug, title in TITLES.items():
         if slug in flows:
             updates[f"flows/instances/{slug}/"] = flows[slug], {"title": title}
+    for prompt in rows("stages/prompt/prompts"):
+        if prompt["name"] not in PROMPTS:
+            continue
+        original, label = PROMPTS[prompt["name"]]
+        data = {}
+        if prompt["label"] == original:
+            data["label"] = label
+        if prompt["placeholder"] == original and not prompt["placeholder_expression"]:
+            data["placeholder"] = ""
+        if data:
+            updates[f"stages/prompt/prompts/{prompt['pk']}/"] = prompt, data
     backup = H / "brand-before.json"
     if not backup.exists():
         backup.write_text(
@@ -114,7 +147,7 @@ def main():
             if response.status_code != 200:
                 raise RuntimeError(path)
     changed = False
-    for name in ("flow.html", "user.html"):
+    for name in ("flow.html", "user.html", "admin.html"):
         changed |= install(templates / name, (BRAND / name).read_bytes())
     if changed:
         subprocess.run(

@@ -1,6 +1,8 @@
 {% extends "if/user.html" %}
 {% block head %}
+<script src="/static/cube/clock.js"></script>
 {{ block.super }}
+<script defer src="/static/cube/session.js"></script>
 {% if not safe_mode %}
 <script defer src="/static/cube/appearance.js"></script>
 <script defer src="/static/cube/portal.js?v=2"></script>

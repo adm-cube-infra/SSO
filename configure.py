@@ -223,6 +223,10 @@ def generate(cfg):
     for component in ("server", "worker"):
         services[component]["volumes"].append("./blueprints:/blueprints/cube")
     services["postgresql"].pop("env_file")
+    services["postgresql"]["environment"]["TZ"] = a["timezone"]
+    services["postgresql"]["command"] = [
+        "postgres", "-c", "timezone=" + a["timezone"], "-c", "log_timezone=" + a["timezone"]
+    ]
     values = dict(
         PG_DB=word(a["db_name"]), PG_USER=word(a["db_user"]), TZ=a["timezone"],
         AUTHENTIK_WEB__BASE_URL=f"https://id{suffix}.{internal}",
@@ -240,6 +244,7 @@ def generate(cfg):
     outpost = read(OUT / "ldap.yml")
     svc = outpost["services"]["ldap"]
     svc["env_file"] = ["ldap.env"]
+    svc["environment"]["TZ"] = a["timezone"]
     svc["ports"] = [
         f"{ipaddress.IPv4Address(ldap['listen_ip'] or addr)}:{ldap['port']}:6636"
     ]

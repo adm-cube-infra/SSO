@@ -104,6 +104,14 @@ cd ..
 
 登录页应显示 Cube ID 标识和跟随系统、浅色、深色按钮。独立 SSO 也执行这一步。脚本更新默认品牌和流程标题，首次将原字段保存在 /root/lab/brand-before.json。已有自定义模板的站点请先备份 auth/custom-templates 和 nginx 配置。模板变化时会短暂重启 server。
 
+默认登录页同时显示「邮箱或用户名」和「密码」。脚本先将原登录流程导出到 `/root/lab/login-before.yaml`，复用现有密码阶段及其认证后端，确认绑定生效后移除独立密码步骤。MFA 验证和用户登录阶段保留。若中途断开，重新执行品牌配置命令。若提示存在自定义策略或阶段，请在 authentik 管理后台复核原有条件，避免丢失自定义限制。
+
+验收时分别用用户名和邮箱登录，确认一次提交即可进入目标应用或原有 MFA 挑战。需要恢复分步登录时，先恢复密码阶段及其原策略绑定，确认生效后再清空身份识别阶段的内嵌密码选项。再次运行本版本的品牌脚本会合并原厂分步流程。
+
+品牌语言留空时，脚本将默认语言设为简体中文，保留已配置的品牌语言和个人偏好。登录页可手动切换语言。账号设置和修改密码的六个内置字段独立于翻译目录，脚本将原厂英文标签改为中文，清除与原标签重复的占位文字。这些字段和流程标题是固定文案，切换语言时仍显示中文。已有 `brand-before.json` 不会被覆盖，升级前请另外备份当前品牌、流程和提示字段。
+
+用英文浏览器新建无痕窗口，首次加载和刷新均应直接显示 Cube ID 背景并默认使用简体中文。手动选择英语后检查登录控件语言。另用未指定个人语言的账号检查账号设置及修改密码表单，确认新密码和确认新密码两个字段可见，页面无流程检视器入口。
+
 已有部署补装时更新源码并按第一节使用原配置重新渲染，保留原凭据。从 /root/lab 加载 `source ./site`，再执行上面最后一行。参考部署的内外网 ID 站点都会加载 /etc/nginx/cube-brand.inc。自定义反代需在对应 ID 站点包含该文件，确认 /static/cube/appearance.js 返回 JavaScript。
 
 检查 `https://id<后缀>.<内网域名>/if/admin/`。首个用户名为 `akadmin`，密码在 `auth/.env` 的 `AUTHENTIK_BOOTSTRAP_PASSWORD`。若健康探针已通过但默认登录仍为 404，等待 worker 完成默认流程初始化。超时检查 `docker compose -p auth -f auth/compose.yaml logs --tail=100 worker server`。
@@ -207,3 +215,33 @@ python3 cube-sso/bootstrap/web_listeners.py "$M" --id "$ID"
 ```
 
 认证容器按 `cube-sso-<SSO UUID>-<组件>` 命名，四个组件为 `postgresql`、`server`、`worker` 和 `ldap`。重新渲染已有站点时须在 `instances.sso` 填入原 UUID。保留原 Compose 项目名 `auth` 和 `ldap`。
+
+### 邮件找回密码
+
+部署统一认证并完成品牌配置后，在管理机准备仅 root 可读的 SMTP JSON 文件。使用专用发件账号，保证 authentik 容器可以连接邮件服务器。以下内容为格式示例。
+
+```json
+{"mode":"starttls","host":"smtp.example.org","port":587,"sender":"cube@example.org","user":"cube@example.org","password":"REPLACE_ME"}
+```
+
+在运行目录执行，替换为实际文件路径。若已有相同格式的门户 SMTP 配置，可直接复用该文件。
+
+```bash
+cd /root/lab
+python3 cube-sso/bootstrap/recovery.py /root/cube-smtp.json
+```
+
+脚本在 authentik 内部署原生流程 `cube-recovery`，更新登录入口。SMTP 数据由标准输入传入并保存在 authentik 邮件阶段，数据库与备份均须妥善保管。更换 SMTP 后重新执行。已有其他恢复流程时脚本停止，避免覆盖原配置。
+
+用独立浏览器从登录页点击「忘记密码」，填写用户名或登记邮箱。确认一次性邮件链接后，已配置第二因素的账号仍须通过验证。新密码为 12 至 128 位，不能与用户名相同。成功后重新登录，原有 Cube ID 网页会话失效，SSH 连接与任务保留。邮箱填错或不可访问时联系管理员核实身份并更正邮箱。请在创建账号时核对收件地址，尤其是管理员账号。
+
+### 禁止用户注册一次性恢复码
+
+在 authentik 原生后台完成以下配置。此项不依赖全局自定义权限检查，不需要修改 authentik 源码。新装及升级后请核对。
+
+1. 停用蓝图 `Default - Static MFA setup flow`，防止自动重新配置。
+2. 将流程 `default-authenticator-static-setup` 的身份验证要求改为需要流程令牌（`require_token`），阻止从普通网页登录会话直接进入流程。
+3. 在同名静态验证器阶段清空配置流程（`configure_flow`），使凭据注册菜单只提供动态验证码和通行密钥。
+4. 用普通用户和超级管理员分别打开「账号设置 → 凭据 → 注册」，核对两项。访问旧配置链接应返回 404，直接访问旧流程应提示请求被拒绝。
+
+以上配置只禁止新增。切换前请核查有无仅绑定恢复码的用户，先引导他们绑定其他验证方式。不要直接删除存量验证设备。
